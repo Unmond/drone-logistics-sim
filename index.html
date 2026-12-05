@@ -388,6 +388,12 @@
 
     <div class="map-wrapper" id="mapWrapper">
       <svg id="cityMap" viewBox="0 0 560 348">
+        <defs>
+          <clipPath id="droneClip">
+            <circle cx="0" cy="0" r="14" />
+          </clipPath>
+        </defs>
+
         <image href="wleh.jpg" x="0" y="0" width="560" height="348" preserveAspectRatio="none" />
 
         <!-- 사용자가 커서로 그린 자유 경로 선 -->
@@ -396,11 +402,11 @@
         <!-- 건물 포인트 & 무게 태그 -->
         <g id="nodesLayer"></g>
 
-        <!-- 움직이는 드론 -->
+        <!-- 움직이는 드론 (OIP.png) -->
         <g id="droneMarker" transform="translate(120, 112)">
-          <circle r="13" fill="rgba(124, 58, 237, 0.25)" />
-          <circle r="9" fill="#7c3aed" stroke="#ffffff" stroke-width="2" />
-          <text y="3.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800">✈</text>
+          <circle r="16" fill="rgba(37, 99, 235, 0.18)" />
+          <circle r="14.5" fill="#ffffff" stroke="#0f172a" stroke-width="1.5" />
+          <image href="OIP.png" x="-14" y="-14" width="28" height="28" clip-path="url(#droneClip)" preserveAspectRatio="xMidYMid slice" />
         </g>
       </svg>
     </div>
@@ -509,12 +515,8 @@
 
   const DELIVERY_IDS = ["A", "B", "C", "D", "E", "F"];
 
-  // 처음에는 모두 null(미선택). 선택 시 1~6 중복 불가, 하지만 드롭다운에서 언제든 다른 숫자로 변경 가능!
   let weights = { A: null, B: null, C: null, D: null, E: null, F: null };
-
-  // 커서로 그린 좌표 배열: [{ x, y }, ...]
   let drawnPoints = [];
-  // 좌표 선을 그리며 지나간 건물 순서 (예: ["H", "C", "B", ...])
   let visitedStops = [];
   let isDrawing = false;
   let leaderboard = [];
@@ -538,7 +540,6 @@
     const grid = document.getElementById("weightGrid");
     grid.innerHTML = DELIVERY_IDS.map((id) => {
       const currentVal = weights[id];
-      // 다른 건물들이 이미 고른 무게 집합 (내 건물은 제외하므로 언제든 다른 값으로 바꿀 수 있음)
       const takenByOthers = new Set(
         DELIVERY_IDS.filter((other) => other !== id && weights[other] !== null).map((other) => weights[other])
       );
@@ -648,7 +649,6 @@
     const lastId = visitedStops[visitedStops.length - 1];
     if (lastId === id) return;
 
-    // 이미 방문한 배송 건물 중복 기록 방지 (단, 6곳 모두 방문 후 창고 H 복귀는 허용)
     if (id === "H") {
       const deliveredCount = visitedStops.filter((s) => !NODES[s].isHub).length;
       if (deliveredCount >= 1) {
@@ -710,7 +710,6 @@
     droneMarker.setAttribute("transform", `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
   }
 
-  // 그린 선의 실제 픽셀 길이를 km로 환산
   function calcDrawnLengthKm(points) {
     let pxLen = 0;
     for (let i = 1; i < points.length; i++) {
@@ -719,7 +718,6 @@
     return Math.round((pxLen / 52) * 10) / 10;
   }
 
-  // 방문한 건물 구간별로 그린 좌표 구간을 나누어 무게·시간·배터리 계산
   function computeSimulation() {
     if (drawnPoints.length < 2) {
       return { totalDist: 0, totalTimeSec: 0, remainingBattery: 100, segments: [] };
@@ -731,7 +729,6 @@
     let remainingBattery = 100.0;
     const segments = [];
 
-    // 지나간 건물 인덱스들을 drawnPoints 상의 위치로 매핑
     const stopMarkers = [];
     visitedStops.forEach((stopId) => {
       const n = NODES[stopId];
@@ -800,7 +797,6 @@
     return { totalDist, totalTimeSec, remainingBattery, segments };
   }
 
-  // 무게 6개가 모두 선택되었을 때 최적 순서 계산
   function findBestOrder() {
     if (!allWeightsSelected()) return null;
     const perm = [...DELIVERY_IDS];
@@ -859,14 +855,12 @@
     }
   }
 
-  // 사용자가 그린 drawnPoints 좌표열을 따라 드론 이동
   function startDroneAlongDrawnPath(customPoints = null) {
     const pts = customPoints || drawnPoints;
     if (!pts || pts.length < 2) return;
 
     stopDroneAnimation();
 
-    // 각 선분 길이 계산
     const segLengths = [];
     let totalPx = 0;
     for (let i = 0; i < pts.length - 1; i++) {
@@ -901,7 +895,6 @@
 
       setDroneAt(curX, curY);
 
-      // 이동 진행도에 따라 배터리 게이지 감소 연출
       const curBatt = Math.max(0, Math.round((100 - (100 - sim.remainingBattery) * t) * 10) / 10);
       document.getElementById("remainBattVal").textContent = `${curBatt.toFixed(1)}%`;
       document.getElementById("batteryBar").style.width = `${curBatt}%`;
