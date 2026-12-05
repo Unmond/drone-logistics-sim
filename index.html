@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>드론 물류 도로 경로 & 무게 시뮬레이션</title>
+  <title>드론 물류 경로 & 무게 시뮬레이션</title>
   <style>
     :root {
       --bg: #f1f5f9;
       --panel: #ffffff;
       --primary: #2563eb;
       --primary-dark: #1d4ed8;
-      --accent: #f59e0b;
+      --fly: #7c3aed;
+      --fly-dark: #6d28d9;
+      --opt: #0f766e;
       --success: #10b981;
       --danger: #ef4444;
       --text: #0f172a;
@@ -88,7 +90,7 @@
     }
 
     .card-title {
-      font-size: 0.96rem;
+      font-size: 0.95rem;
       font-weight: 700;
       margin-bottom: 8px;
       display: flex;
@@ -96,6 +98,17 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+    }
+
+    .map-guide {
+      font-size: 0.82rem;
+      color: #334155;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      line-height: 1.4;
     }
 
     .map-wrapper {
@@ -108,16 +121,13 @@
       background: #ffffff;
       user-select: none;
       touch-action: none;
+      cursor: crosshair;
     }
 
     svg#cityMap {
       width: 100%;
       height: 100%;
       display: block;
-    }
-
-    .node-group {
-      cursor: pointer;
     }
 
     .weight-grid {
@@ -154,7 +164,7 @@
       padding: 5px 6px;
       border-radius: 6px;
       border: 1px solid #cbd5e1;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 700;
       background: #fff;
       cursor: pointer;
@@ -172,7 +182,7 @@
       padding: 8px 10px;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       width: 125px;
     }
 
@@ -180,7 +190,7 @@
       padding: 8px 11px;
       border: none;
       border-radius: 8px;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 700;
       cursor: pointer;
       transition: background 0.15s ease, opacity 0.15s ease;
@@ -200,19 +210,16 @@
     }
 
     .btn-fly {
-      background: #7c3aed;
+      background: var(--fly);
       color: #fff;
     }
     .btn-fly:hover:not(:disabled) {
-      background: #6d28d9;
+      background: var(--fly-dark);
     }
 
-    .btn-optimal {
-      background: #0f766e;
+    .btn-opt {
+      background: var(--opt);
       color: #fff;
-    }
-    .btn-optimal:hover:not(:disabled) {
-      background: #115e59;
     }
 
     .btn-secondary {
@@ -299,7 +306,7 @@
       height: 100%;
       width: 100%;
       background: var(--success);
-      transition: width 0.2s ease, background 0.2s ease;
+      transition: width 0.15s linear, background 0.2s ease;
     }
 
     .optimal-banner {
@@ -361,35 +368,37 @@
 
 <header>
   <div>
-    <h1>드론 물류 도로 경로 & 무게 시뮬레이션</h1>
-    <p>건물마다 1~6kg 무게를 하나씩 배정하고, 지도 길 따라 경로를 이어 드론 주행과 효율을 확인하세요.</p>
+    <h1>드론 물류 경로 & 무게 시뮬레이션</h1>
+    <p>건물 무게(1~6kg)를 배정하고, 커서로 지도 위 도로를 따라 경로를 그린 뒤 드론을 출발시켜 보세요.</p>
   </div>
-  <span class="badge">무게 1~6kg 중복불가 · 도로경로 주행</span>
+  <span class="badge">커서 직접 드로잉 · 무게 변경 가능</span>
 </header>
 
 <div class="container">
-  <!-- 왼쪽: 지도 + 건물별 무게 설정 -->
+  <!-- 왼쪽: 지도 + 무게 설정 -->
   <div class="card">
     <div class="card-title">
-      <span>1. 지도 길 따라 경로 연결 (창고 → A~F 6곳 → 창고)</span>
-      <span id="statusText" style="font-size:0.84rem; color:#2563eb;">남은 방문 건물: 6곳</span>
+      <span>1. 커서로 지도 길 따라 경로 그리기</span>
+      <span id="statusText" style="font-size:0.84rem; color:#2563eb;">창고에서 시작해 A~F를 지나 창고로 그리세요</span>
+    </div>
+
+    <div class="map-guide">
+      ✏️ <strong>그리기 방법:</strong> 창고 근처에서 마우스나 손가락을 누른 채 지도 위의 길·도로를 따라 <strong>A, B, C, D, E, F</strong> 건물을 지나며 선을 그리세요. 다 그린 뒤 <strong>[드론 출발]</strong> 또는 <strong>[저장 & 드론 출발]</strong>을 누르면 그린 선을 따라 드론이 움직입니다.
     </div>
 
     <div class="map-wrapper" id="mapWrapper">
       <svg id="cityMap" viewBox="0 0 560 348">
-        <!-- 업로드한 지도 이미지 -->
         <image href="wleh.jpg" x="0" y="0" width="560" height="348" preserveAspectRatio="none" />
 
-        <!-- 도로 경로 선 레이어 -->
-        <g id="routeLinesLayer"></g>
-        <!-- 드래그 임시 선 -->
-        <line id="dragLine" x1="0" y1="0" x2="0" y2="0" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="5,4" visibility="hidden" />
-        <!-- 건물 포인트 & 무게 태그 레이어 -->
+        <!-- 사용자가 커서로 그린 자유 경로 선 -->
+        <polyline id="drawnPathLine" points="" fill="none" stroke="#2563eb" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+
+        <!-- 건물 포인트 & 무게 태그 -->
         <g id="nodesLayer"></g>
 
-        <!-- 움직이는 드론 아이콘 -->
+        <!-- 움직이는 드론 -->
         <g id="droneMarker" transform="translate(120, 112)">
-          <circle r="13" fill="rgba(124, 58, 237, 0.22)" />
+          <circle r="13" fill="rgba(124, 58, 237, 0.25)" />
           <circle r="9" fill="#7c3aed" stroke="#ffffff" stroke-width="2" />
           <text y="3.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800">✈</text>
         </g>
@@ -397,29 +406,30 @@
     </div>
 
     <div class="card-title" style="margin-top:8px; margin-bottom:2px;">
-      <span>2. 건물별 무게 배정 (1, 2, 3, 4, 5, 6kg 각 1개씩 필수)</span>
-      <button class="btn-secondary" style="padding:4px 9px; font-size:0.76rem;" onclick="resetWeightsDefault()">1~6 초기화</button>
+      <span>2. 건물별 무게 선택 (1~6kg 중복 불가, 언제든 변경 가능)</span>
+      <button class="btn-secondary" style="padding:4px 9px; font-size:0.76rem;" onclick="clearAllWeights()">무게 초기화</button>
     </div>
     <div class="weight-grid" id="weightGrid"></div>
 
     <div class="controls-bar">
       <input type="text" id="groupNameInput" placeholder="모둠 이름 (예: 1모둠)" />
-      <button class="btn-secondary" id="undoBtn" onclick="undoLastStep()">↩ 되돌리기</button>
-      <button class="btn-danger" onclick="resetRoute()">경로 초기화</button>
-      <button class="btn-optimal" onclick="applyOptimalRoute()">✨ 최적 경로</button>
-      <button class="btn-fly" id="flyOnlyBtn" onclick="startDroneAnimation(false)" disabled>✈ 드론 출발</button>
-      <button class="btn-primary" id="saveBtn" onclick="saveAndFly()" disabled>저장 & 드론 출발</button>
+      <button class="btn-danger" onclick="clearDrawnPath()">경로 지우기</button>
+      <button class="btn-opt" onclick="drawOptimalSmoothPath()">✨ 최적 경로 보기</button>
+      <button class="btn-fly" id="flyBtn" onclick="startDroneAlongDrawnPath()" disabled>✈ 드론 출발</button>
+      <button class="btn-primary" id="saveFlyBtn" onclick="saveAndStartDrone()" disabled>저장 & 드론 출발</button>
     </div>
   </div>
 
-  <!-- 오른쪽: 실시간 계산 결과, 최적 경로, 모둠 비교표 -->
+  <!-- 오른쪽: 계산 결과 및 모둠 비교표 -->
   <div class="card">
     <div class="card-title">
-      <span>3. 시뮬레이션 계산 결과</span>
-      <span id="totalLoadBadge" style="font-size:0.84rem; color:#475569;">총 물건 무게: 21kg</span>
+      <span>3. 시뮬레이션 결과</span>
+      <span id="totalLoadBadge" style="font-size:0.84rem; color:#475569;">선택된 총 무게: 0kg (6개 선택 필요)</span>
     </div>
 
-    <div class="route-pill-box" id="routeDisplay"></div>
+    <div class="route-pill-box" id="routeDisplay">
+      <span style="color:#94a3b8;">지도에 경로를 그리면 지나간 건물 순서가 표시됩니다.</span>
+    </div>
 
     <div class="metrics-grid">
       <div class="metric-box">
@@ -441,30 +451,29 @@
     </div>
 
     <div class="optimal-banner" id="optimalBanner">
-      <span><strong>최적 경로:</strong> 계산 중...</span>
-      <button class="btn-optimal" style="padding:4px 8px; font-size:0.75rem;" onclick="applyOptimalRoute()">적용</button>
+      <span><strong>무게 6개를 모두 고르면</strong> 현재 무게 기준 최적 순서를 계산합니다.</span>
     </div>
 
-    <div style="font-size:0.85rem; font-weight:700; margin-bottom:4px;">구간별 도로 이동 내역</div>
+    <div style="font-size:0.85rem; font-weight:700; margin-bottom:4px;">구간별 무게 & 배터리 소모</div>
     <div class="log-wrap">
       <table>
         <thead>
           <tr>
             <th>구간</th>
-            <th>도로 거리</th>
+            <th>그린 거리</th>
             <th>적재 무게</th>
             <th>소요 시간</th>
             <th>배터리 소모</th>
           </tr>
         </thead>
         <tbody id="segmentTableBody">
-          <tr><td colspan="5" style="color:#94a3b8; padding:14px;">경로를 연결하면 구간별 계산이 표시됩니다.</td></tr>
+          <tr><td colspan="5" style="color:#94a3b8; padding:14px;">경로를 그리면 구간별 계산이 표시됩니다.</td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="card-title" style="margin-top:4px;">
-      <span>4. 모둠별 기록 비교표 (행 클릭 시 경로·주행 확인)</span>
+      <span>4. 모둠별 기록 비교표 (행 클릭 시 경로 재주행)</span>
       <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="clearLeaderboard()">비우기</button>
     </div>
     <div class="log-wrap" style="max-height: 150px; margin-bottom: 0;">
@@ -473,14 +482,14 @@
           <tr>
             <th>순위</th>
             <th>모둠</th>
-            <th>경로</th>
+            <th>방문 순서</th>
             <th>거리</th>
             <th>시간</th>
             <th>잔여 배터리</th>
           </tr>
         </thead>
         <tbody id="leaderboardBody">
-          <tr><td colspan="6" style="color:#94a3b8; padding:14px;">경로를 저장하면 모둠별 비교가 시작됩니다.</td></tr>
+          <tr><td colspan="6" style="color:#94a3b8; padding:14px;">경로를 저장하면 모둠 기록이 쌓입니다.</td></tr>
         </tbody>
       </table>
     </div>
@@ -488,7 +497,6 @@
 </div>
 
 <script>
-  // wleh.jpg (560x348) 건물 좌표
   const NODES = {
     H: { id: "H", name: "창고", x: 120, y: 112, color: "#f59e0b", isHub: true },
     A: { id: "A", name: "A", x: 422, y: 58,  color: "#ef4444" },
@@ -499,255 +507,75 @@
     F: { id: "F", name: "F", x: 540, y: 126, color: "#0ea5e9" }
   };
 
-  // 지도 도로 교차점/꺾임점 (직선이 아닌 도로 따라 이동하기 위한 경유지)
-  const WAYPOINTS = {
-    W1: { x: 196, y: 68 },
-    W2: { x: 256, y: 156 },
-    W3: { x: 382, y: 154 },
-    W4: { x: 438, y: 128 },
-    W5: { x: 504, y: 62 },
-    W6: { x: 512, y: 204 },
-    W7: { x: 392, y: 268 },
-    W8: { x: 216, y: 266 }
-  };
-
-  // 인접 그래프 (도로 연결망: [이웃ID, 도로세그먼트 거리(km)])
-  const ROAD_ADJ = {
-    H:  [["W1", 1.8], ["W2", 2.9], ["W8", 3.6]],
-    W1: [["H", 1.8], ["D", 2.8], ["W2", 2.1]],
-    W2: [["H", 2.9], ["W1", 2.1], ["C", 1.4], ["D", 2.1], ["W3", 2.4]],
-    W3: [["W2", 2.4], ["D", 1.3], ["A", 2.1], ["W4", 1.2], ["W7", 2.3]],
-    W4: [["W3", 1.2], ["A", 1.4], ["F", 2.1], ["W6", 1.8]],
-    W5: [["A", 1.2], ["E", 1.0], ["F", 1.7]],
-    W6: [["W4", 1.8], ["F", 1.6], ["B", 1.7], ["W7", 2.6]],
-    W7: [["W3", 2.3], ["W6", 2.6], ["B", 2.2], ["C", 2.5], ["W8", 3.3]],
-    W8: [["H", 3.6], ["W7", 3.3], ["C", 1.6]],
-    A:  [["W3", 2.1], ["W4", 1.4], ["W5", 1.2], ["D", 1.8]],
-    B:  [["W6", 1.7], ["W7", 2.2]],
-    C:  [["W2", 1.4], ["W7", 2.5], ["W8", 1.6]],
-    D:  [["W1", 2.8], ["W2", 2.1], ["W3", 1.3], ["A", 1.8]],
-    E:  [["W5", 1.0], ["A", 1.3]],
-    F:  [["W4", 2.1], ["W5", 1.7], ["W6", 1.6]]
-  };
-
-  function getPointCoords(id) {
-    return NODES[id] || WAYPOINTS[id];
-  }
-
-  // 다익스트라로 두 건물 간 '지도 길 따라가는 최단 도로 경로'와 거리 계산
-  function getRoadPathBetween(startId, endId) {
-    if (startId === endId) {
-      const p = getPointCoords(startId);
-      return { points: [{ x: p.x, y: p.y }], distKm: 0 };
-    }
-
-    const allIds = [...Object.keys(NODES), ...Object.keys(WAYPOINTS)];
-    const dist = {};
-    const prev = {};
-    const visited = new Set();
-
-    allIds.forEach((id) => {
-      dist[id] = Infinity;
-      prev[id] = null;
-    });
-    dist[startId] = 0;
-
-    while (visited.size < allIds.length) {
-      let u = null;
-      let best = Infinity;
-      for (const id of allIds) {
-        if (!visited.has(id) && dist[id] < best) {
-          best = dist[id];
-          u = id;
-        }
-      }
-      if (u === null || u === endId) break;
-      visited.add(u);
-
-      for (const [v, w] of (ROAD_ADJ[u] || [])) {
-        if (!visited.has(v) && dist[u] + w < dist[v]) {
-          dist[v] = dist[u] + w;
-          prev[v] = u;
-        }
-      }
-    }
-
-    const nodeChain = [];
-    let curr = endId;
-    while (curr !== null) {
-      nodeChain.unshift(curr);
-      curr = prev[curr];
-    }
-
-    const points = nodeChain.map((id) => {
-      const pt = getPointCoords(id);
-      return { x: pt.x, y: pt.y };
-    });
-
-    const distKm = Math.round((dist[endId] === Infinity ? 3.0 : dist[endId]) * 10) / 10;
-    return { points, distKm };
-  }
-
   const DELIVERY_IDS = ["A", "B", "C", "D", "E", "F"];
-  // 1, 2, 3, 4, 5, 6kg을 건물마다 하나씩 중복 없이 배정
-  const DEFAULT_WEIGHTS = { A: 4, B: 1, C: 5, D: 3, E: 2, F: 6 };
 
-  let weights = { ...DEFAULT_WEIGHTS };
-  let currentPath = ["H"];
-  let isComplete = false;
-  let isDragging = false;
+  // 처음에는 모두 null(미선택). 선택 시 1~6 중복 불가, 하지만 드롭다운에서 언제든 다른 숫자로 변경 가능!
+  let weights = { A: null, B: null, C: null, D: null, E: null, F: null };
+
+  // 커서로 그린 좌표 배열: [{ x, y }, ...]
+  let drawnPoints = [];
+  // 좌표 선을 그리며 지나간 건물 순서 (예: ["H", "C", "B", ...])
+  let visitedStops = [];
+  let isDrawing = false;
   let leaderboard = [];
-  let animationTimer = null;
+  let animFrameId = null;
 
   const svg = document.getElementById("cityMap");
+  const drawnPathLine = document.getElementById("drawnPathLine");
   const nodesLayer = document.getElementById("nodesLayer");
-  const routeLinesLayer = document.getElementById("routeLinesLayer");
-  const dragLine = document.getElementById("dragLine");
   const droneMarker = document.getElementById("droneMarker");
 
-  function getTotalWeight() {
-    return DELIVERY_IDS.reduce((sum, id) => sum + weights[id], 0);
-  }
-
-  // 현재 건물 무게 배정(1~6)이 중복 없이 유효한지 검사
-  function isWeightAssignmentValid() {
+  function allWeightsSelected() {
     const vals = DELIVERY_IDS.map((id) => weights[id]);
-    const unique = new Set(vals);
-    return unique.size === 6 && vals.every((v) => v >= 1 && v <= 6);
+    return vals.every((v) => v !== null) && new Set(vals).size === 6;
   }
 
-  function simulateRoute(path) {
-    let remainingWeight = getTotalWeight();
-    let totalDist = 0;
-    let totalTimeSec = 0;
-    let remainingBattery = 100.0;
-    const segments = [];
-
-    for (let i = 0; i < path.length - 1; i++) {
-      const from = path[i];
-      const to = path[i + 1];
-      const road = getRoadPathBetween(from, to);
-      const dist = road.distKm;
-
-      const speedSecPerKm = 16 + remainingWeight * 1.2;
-      const segTime = Math.max(1, Math.round(dist * speedSecPerKm));
-
-      // 적재 무게가 무거울수록 단위 거리당 배터리 소모 증가
-      const drainPerKm = 0.75 + remainingWeight * 0.22;
-      const segDrain = Math.round(dist * drainPerKm * 10) / 10;
-
-      totalDist = Math.round((totalDist + dist) * 10) / 10;
-      totalTimeSec += segTime;
-      remainingBattery = Math.max(0, Math.round((remainingBattery - segDrain) * 10) / 10);
-
-      segments.push({
-        from,
-        to,
-        dist,
-        points: road.points,
-        carriedWeight: remainingWeight,
-        segTime,
-        segDrain
-      });
-
-      if (!NODES[to].isHub) {
-        remainingWeight -= weights[to];
-      }
-    }
-
-    return { totalDist, totalTimeSec, remainingBattery, segments };
+  function getTotalWeight() {
+    return DELIVERY_IDS.reduce((sum, id) => sum + (weights[id] || 0), 0);
   }
 
-  // 720개 순열 중 잔여 배터리가 가장 높은 최적 경로 탐색
-  function findOptimalRoute() {
-    const perm = [...DELIVERY_IDS];
-    let bestPath = ["H", ...perm, "H"];
-    let bestSim = simulateRoute(bestPath);
-
-    function heapPermute(n, arr) {
-      if (n === 1) {
-        const candidate = ["H", ...arr, "H"];
-        const sim = simulateRoute(candidate);
-        if (
-          sim.remainingBattery > bestSim.remainingBattery ||
-          (sim.remainingBattery === bestSim.remainingBattery && sim.totalTimeSec < bestSim.totalTimeSec)
-        ) {
-          bestSim = sim;
-          bestPath = candidate;
-        }
-        return;
-      }
-      for (let i = 0; i < n; i++) {
-        heapPermute(n - 1, arr);
-        if (n % 2 === 0) {
-          [arr[i], arr[n - 1]] = [arr[n - 1], arr[i]];
-        } else {
-          [arr[0], arr[n - 1]] = [arr[n - 1], arr[0]];
-        }
-      }
-    }
-
-    heapPermute(perm.length, perm);
-    return { path: bestPath, sim: bestSim };
-  }
-
-  function applyOptimalRoute() {
-    stopAnimation();
-    const { path } = findOptimalRoute();
-    currentPath = [...path];
-    isComplete = true;
-    updateAll();
-  }
-
-  function formatTime(sec) {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${m}분 ${s}초`;
-  }
-
-  // 건물별 1~6kg 중복 불가 선택 UI
-  function renderWeightControls() {
+  function renderWeightGrid() {
     const grid = document.getElementById("weightGrid");
     grid.innerHTML = DELIVERY_IDS.map((id) => {
-      const usedByOthers = new Set(
-        DELIVERY_IDS.filter((otherId) => otherId !== id).map((otherId) => weights[otherId])
+      const currentVal = weights[id];
+      // 다른 건물들이 이미 고른 무게 집합 (내 건물은 제외하므로 언제든 다른 값으로 바꿀 수 있음)
+      const takenByOthers = new Set(
+        DELIVERY_IDS.filter((other) => other !== id && weights[other] !== null).map((other) => weights[other])
       );
-      const options = [1, 2, 3, 4, 5, 6]
-        .map((kg) => {
-          const disabled = usedByOthers.has(kg) ? "disabled" : "";
-          const selected = weights[id] === kg ? "selected" : "";
-          return `<option value="${kg}" ${selected} ${disabled}>${kg} kg${disabled ? " (선택됨)" : ""}</option>`;
-        })
-        .join("");
+
+      let opts = `<option value="" ${currentVal === null ? "selected" : ""}>-- 선택 --</option>`;
+      for (let kg = 1; kg <= 6; kg++) {
+        const disabled = takenByOthers.has(kg) ? "disabled" : "";
+        const selected = currentVal === kg ? "selected" : "";
+        opts += `<option value="${kg}" ${selected} ${disabled}>${kg} kg${disabled ? " (사용중)" : ""}</option>`;
+      }
+
       return `
         <div class="weight-item">
           <label style="color:${NODES[id].color};">${id} 건물</label>
-          <select onchange="changeBuildingWeight('${id}', this.value)">${options}</select>
+          <select onchange="onWeightChange('${id}', this.value)">${opts}</select>
         </div>
       `;
     }).join("");
   }
 
-  function changeBuildingWeight(id, val) {
-    weights[id] = Number(val);
-    renderWeightControls();
-    updateAll();
+  function onWeightChange(id, rawVal) {
+    weights[id] = rawVal === "" ? null : Number(rawVal);
+    renderWeightGrid();
+    updateUI();
   }
 
-  function resetWeightsDefault() {
-    weights = { ...DEFAULT_WEIGHTS };
-    renderWeightControls();
-    updateAll();
+  function clearAllWeights() {
+    weights = { A: null, B: null, C: null, D: null, E: null, F: null };
+    renderWeightGrid();
+    updateUI();
   }
 
   function renderNodes() {
     nodesLayer.innerHTML = "";
     Object.values(NODES).forEach((node) => {
-      const visitedIdx = currentPath.indexOf(node.id);
-      const isSelected = visitedIdx !== -1;
-
+      const visitIdx = visitedStops.indexOf(node.id);
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-      g.setAttribute("class", "node-group");
 
       const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
       circle.setAttribute("cx", node.x);
@@ -755,7 +583,7 @@
       circle.setAttribute("r", node.isHub ? 13 : 11);
       circle.setAttribute("fill", node.color);
       circle.setAttribute("stroke", "#ffffff");
-      circle.setAttribute("stroke-width", isSelected ? "3" : "2");
+      circle.setAttribute("stroke-width", visitIdx !== -1 ? "3" : "2");
       g.appendChild(circle);
 
       const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -765,17 +593,16 @@
       txt.setAttribute("fill", "#ffffff");
       txt.setAttribute("font-size", "9.5");
       txt.setAttribute("font-weight", "800");
-      txt.textContent = node.isHub ? "H" : (visitedIdx > 0 ? visitedIdx : node.id);
+      txt.textContent = node.isHub ? "H" : (visitIdx !== -1 ? visitIdx : node.id);
       g.appendChild(txt);
 
       if (!node.isHub) {
-        const tagW = 32;
-        const tagH = 13;
+        const wLabel = weights[node.id] !== null ? `${weights[node.id]}kg` : "?kg";
         const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-        rect.setAttribute("x", node.x - tagW / 2);
+        rect.setAttribute("x", node.x - 16);
         rect.setAttribute("y", node.y + 13);
-        rect.setAttribute("width", tagW);
-        rect.setAttribute("height", tagH);
+        rect.setAttribute("width", 32);
+        rect.setAttribute("height", 13);
         rect.setAttribute("rx", 4);
         rect.setAttribute("fill", "#0f172a");
         rect.setAttribute("opacity", "0.9");
@@ -788,220 +615,337 @@
         wTxt.setAttribute("fill", "#ffffff");
         wTxt.setAttribute("font-size", "8.2");
         wTxt.setAttribute("font-weight", "700");
-        wTxt.textContent = `${weights[node.id]}kg`;
+        wTxt.textContent = wLabel;
         g.appendChild(wTxt);
       }
-
-      g.addEventListener("pointerdown", (e) => {
-        e.stopPropagation();
-        handleNodeSelect(node.id);
-        if (!isComplete) {
-          isDragging = true;
-          const last = NODES[currentPath[currentPath.length - 1]];
-          dragLine.setAttribute("x1", last.x);
-          dragLine.setAttribute("y1", last.y);
-          dragLine.setAttribute("x2", last.x);
-          dragLine.setAttribute("y2", last.y);
-          dragLine.setAttribute("visibility", "visible");
-        }
-      });
 
       nodesLayer.appendChild(g);
     });
   }
 
-  // 도로 경유지를 따라 polyline으로 경로 그리기
-  function renderRouteLines() {
-    routeLinesLayer.innerHTML = "";
-    const sim = simulateRoute(currentPath);
-
-    sim.segments.forEach((seg) => {
-      const isReturn = seg.to === "H";
-      const ptsStr = seg.points.map((p) => `${p.x},${p.y}`).join(" ");
-
-      const poly = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-      poly.setAttribute("points", ptsStr);
-      poly.setAttribute("fill", "none");
-      poly.setAttribute("stroke", isReturn ? "#f59e0b" : "#2563eb");
-      poly.setAttribute("stroke-width", "3.4");
-      poly.setAttribute("stroke-linecap", "round");
-      poly.setAttribute("stroke-linejoin", "round");
-      if (isReturn) poly.setAttribute("stroke-dasharray", "6,4");
-      routeLinesLayer.appendChild(poly);
-    });
+  function svgCoordsFromEvent(e) {
+    const rect = svg.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(560, ((e.clientX - rect.left) / rect.width) * 560)),
+      y: Math.max(0, Math.min(348, ((e.clientY - rect.top) / rect.height) * 348))
+    };
   }
 
-  function handleNodeSelect(nodeId) {
-    if (isComplete) return;
-    if (nodeId === "H") return;
-    if (currentPath.includes(nodeId)) return;
-
-    stopAnimation();
-    currentPath.push(nodeId);
-    if (currentPath.length === DELIVERY_IDS.length + 1) {
-      currentPath.push("H");
-      isComplete = true;
+  function checkHitBuilding(pt) {
+    for (const node of Object.values(NODES)) {
+      if (Math.hypot(pt.x - node.x, pt.y - node.y) <= 18) {
+        return node.id;
+      }
     }
-    updateAll();
+    return null;
   }
+
+  function recordVisitedNode(id) {
+    if (visitedStops.length === 0) {
+      visitedStops.push(id);
+      return;
+    }
+    const lastId = visitedStops[visitedStops.length - 1];
+    if (lastId === id) return;
+
+    // 이미 방문한 배송 건물 중복 기록 방지 (단, 6곳 모두 방문 후 창고 H 복귀는 허용)
+    if (id === "H") {
+      const deliveredCount = visitedStops.filter((s) => !NODES[s].isHub).length;
+      if (deliveredCount >= 1) {
+        visitedStops.push("H");
+      }
+      return;
+    }
+
+    if (!visitedStops.includes(id)) {
+      visitedStops.push(id);
+    }
+  }
+
+  svg.addEventListener("pointerdown", (e) => {
+    stopDroneAnimation();
+    isDrawing = true;
+    const pt = svgCoordsFromEvent(e);
+    drawnPoints = [pt];
+    visitedStops = [];
+    const hit = checkHitBuilding(pt);
+    if (hit) recordVisitedNode(hit);
+    renderDrawnLine();
+    updateUI();
+  });
 
   svg.addEventListener("pointermove", (e) => {
-    if (!isDragging || isComplete) return;
-    const rect = svg.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 560;
-    const y = ((e.clientY - rect.top) / rect.height) * 348;
+    if (!isDrawing) return;
+    const pt = svgCoordsFromEvent(e);
+    const prev = drawnPoints[drawnPoints.length - 1];
+    if (prev && Math.hypot(pt.x - prev.x, pt.y - prev.y) < 3) return;
 
-    dragLine.setAttribute("x2", x);
-    dragLine.setAttribute("y2", y);
-
-    Object.values(NODES).forEach((node) => {
-      if (!node.isHub && Math.hypot(x - node.x, y - node.y) < 18) {
-        if (!currentPath.includes(node.id)) {
-          handleNodeSelect(node.id);
-          if (!isComplete) {
-            dragLine.setAttribute("x1", node.x);
-            dragLine.setAttribute("y1", node.y);
-          } else {
-            isDragging = false;
-            dragLine.setAttribute("visibility", "hidden");
-          }
-        }
-      }
-    });
+    drawnPoints.push(pt);
+    const hit = checkHitBuilding(pt);
+    if (hit) recordVisitedNode(hit);
+    renderDrawnLine();
+    updateUI();
   });
 
   window.addEventListener("pointerup", () => {
-    isDragging = false;
-    dragLine.setAttribute("visibility", "hidden");
+    if (!isDrawing) return;
+    isDrawing = false;
+    updateUI();
   });
 
-  function stopAnimation() {
-    if (animationTimer) {
-      cancelAnimationFrame(animationTimer);
-      animationTimer = null;
-    }
-    const startPt = NODES[currentPath[0]] || NODES.H;
-    droneMarker.setAttribute("transform", `translate(${startPt.x}, ${startPt.y})`);
+  function renderDrawnLine() {
+    drawnPathLine.setAttribute("points", drawnPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" "));
   }
 
-  // 경로 따라 드론 이동 애니메이션
-  function startDroneAnimation(onDone) {
-    const sim = simulateRoute(currentPath);
-    if (sim.segments.length === 0) return;
+  function clearDrawnPath() {
+    stopDroneAnimation();
+    drawnPoints = [];
+    visitedStops = [];
+    renderDrawnLine();
+    setDroneAt(NODES.H.x, NODES.H.y);
+    updateUI();
+  }
 
-    stopAnimation();
+  function setDroneAt(x, y) {
+    droneMarker.setAttribute("transform", `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+  }
 
-    // 모든 도로 경유 포인트를 구간 정보와 함께 평탄화
-    const steps = [];
-    sim.segments.forEach((seg, segIdx) => {
-      for (let i = 0; i < seg.points.length - 1; i++) {
-        steps.push({
-          fromPt: seg.points[i],
-          toPt: seg.points[i + 1],
-          segIdx
-        });
+  // 그린 선의 실제 픽셀 길이를 km로 환산
+  function calcDrawnLengthKm(points) {
+    let pxLen = 0;
+    for (let i = 1; i < points.length; i++) {
+      pxLen += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+    }
+    return Math.round((pxLen / 52) * 10) / 10;
+  }
+
+  // 방문한 건물 구간별로 그린 좌표 구간을 나누어 무게·시간·배터리 계산
+  function computeSimulation() {
+    if (drawnPoints.length < 2) {
+      return { totalDist: 0, totalTimeSec: 0, remainingBattery: 100, segments: [] };
+    }
+
+    let remainingWeight = getTotalWeight();
+    let totalDist = 0;
+    let totalTimeSec = 0;
+    let remainingBattery = 100.0;
+    const segments = [];
+
+    // 지나간 건물 인덱스들을 drawnPoints 상의 위치로 매핑
+    const stopMarkers = [];
+    visitedStops.forEach((stopId) => {
+      const n = NODES[stopId];
+      let bestIdx = 0;
+      let bestD = Infinity;
+      drawnPoints.forEach((p, idx) => {
+        const d = Math.hypot(p.x - n.x, p.y - n.y);
+        if (d < bestD) {
+          bestD = d;
+          bestIdx = idx;
+        }
+      });
+      if (stopMarkers.length === 0 || bestIdx >= stopMarkers[stopMarkers.length - 1].idx) {
+        stopMarkers.push({ id: stopId, idx: bestIdx });
       }
     });
 
-    if (steps.length === 0) return;
+    if (stopMarkers.length >= 2) {
+      for (let i = 0; i < stopMarkers.length - 1; i++) {
+        const s1 = stopMarkers[i];
+        const s2 = stopMarkers[i + 1];
+        const subPts = drawnPoints.slice(s1.idx, s2.idx + 1);
+        const dist = Math.max(0.1, calcDrawnLengthKm(subPts));
 
-    const msPerStep = 420; // 각 도로 세그먼트 이동 시간(ms)
-    const totalDuration = steps.length * msPerStep;
-    const startTime = performance.now();
+        const speedSecPerKm = 15 + remainingWeight * 1.1;
+        const segTime = Math.max(1, Math.round(dist * speedSecPerKm));
+        const drainPerKm = 0.7 + remainingWeight * 0.2;
+        const segDrain = Math.round(dist * drainPerKm * 10) / 10;
 
-    function frame(now) {
-      const elapsed = now - startTime;
-      const progress = Math.min(1, elapsed / totalDuration);
-      const exactIdx = progress * steps.length;
-      const stepIdx = Math.min(steps.length - 1, Math.floor(exactIdx));
-      const localT = exactIdx - stepIdx;
+        totalDist = Math.round((totalDist + dist) * 10) / 10;
+        totalTimeSec += segTime;
+        remainingBattery = Math.max(0, Math.round((remainingBattery - segDrain) * 10) / 10);
 
-      const st = steps[stepIdx];
-      const curX = st.fromPt.x + (st.toPt.x - st.fromPt.x) * localT;
-      const curY = st.fromPt.y + (st.toPt.y - st.fromPt.y) * localT;
-      droneMarker.setAttribute("transform", `translate(${curX.toFixed(1)}, ${curY.toFixed(1)})`);
+        segments.push({
+          from: NODES[s1.id].name,
+          to: NODES[s2.id].name,
+          dist,
+          carriedWeight: remainingWeight,
+          segTime,
+          segDrain
+        });
 
-      // 주행 중 진행도에 따른 실시간 배터리·적재무게 표시
-      let accDrain = 0;
-      let accTime = 0;
-      let accDist = 0;
-      const completedSegs = Math.floor(progress * sim.segments.length);
-      for (let i = 0; i < completedSegs; i++) {
-        accDrain += sim.segments[i].segDrain;
-        accTime += sim.segments[i].segTime;
-        accDist += sim.segments[i].dist;
+        if (!NODES[s2.id].isHub && weights[s2.id] !== null) {
+          remainingWeight = Math.max(0, remainingWeight - weights[s2.id]);
+        }
       }
-      const curBatt = Math.max(0, Math.round((100 - accDrain) * 10) / 10);
+    } else {
+      const dist = calcDrawnLengthKm(drawnPoints);
+      const speedSecPerKm = 15 + remainingWeight * 1.1;
+      const segTime = Math.max(1, Math.round(dist * speedSecPerKm));
+      const drainPerKm = 0.7 + remainingWeight * 0.2;
+      const segDrain = Math.round(dist * drainPerKm * 10) / 10;
+      totalDist = dist;
+      totalTimeSec = segTime;
+      remainingBattery = Math.max(0, Math.round((100 - segDrain) * 10) / 10);
+      segments.push({
+        from: "시작점",
+        to: "현재 위치",
+        dist,
+        carriedWeight: remainingWeight,
+        segTime,
+        segDrain
+      });
+    }
+
+    return { totalDist, totalTimeSec, remainingBattery, segments };
+  }
+
+  // 무게 6개가 모두 선택되었을 때 최적 순서 계산
+  function findBestOrder() {
+    if (!allWeightsSelected()) return null;
+    const perm = [...DELIVERY_IDS];
+    let bestOrder = ["H", ...perm, "H"];
+    let bestBattery = -1;
+
+    function permute(n, arr) {
+      if (n === 1) {
+        const order = ["H", ...arr, "H"];
+        let w = getTotalWeight();
+        let batt = 100.0;
+        for (let i = 0; i < order.length - 1; i++) {
+          const a = NODES[order[i]];
+          const b = NODES[order[i + 1]];
+          const d = Math.hypot(a.x - b.x, a.y - b.y) / 52;
+          batt -= d * (0.7 + w * 0.2);
+          if (!b.isHub) w -= weights[b.id];
+        }
+        if (batt > bestBattery) {
+          bestBattery = batt;
+          bestOrder = [...order];
+        }
+        return;
+      }
+      for (let i = 0; i < n; i++) {
+        permute(n - 1, arr);
+        if (n % 2 === 0) [arr[i], arr[n - 1]] = [arr[n - 1], arr[i]];
+        else [arr[0], arr[n - 1]] = [arr[n - 1], arr[0]];
+      }
+    }
+
+    permute(perm.length, perm);
+    return { order: bestOrder, estBattery: Math.max(0, Math.round(bestBattery * 10) / 10) };
+  }
+
+  function drawOptimalSmoothPath() {
+    const best = findBestOrder();
+    if (!best) return;
+    stopDroneAnimation();
+    drawnPoints = best.order.map((id) => ({ x: NODES[id].x, y: NODES[id].y }));
+    visitedStops = [...best.order];
+    renderDrawnLine();
+    updateUI();
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}분 ${s}초`;
+  }
+
+  function stopDroneAnimation() {
+    if (animFrameId) {
+      cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+    }
+  }
+
+  // 사용자가 그린 drawnPoints 좌표열을 따라 드론 이동
+  function startDroneAlongDrawnPath(customPoints = null) {
+    const pts = customPoints || drawnPoints;
+    if (!pts || pts.length < 2) return;
+
+    stopDroneAnimation();
+
+    // 각 선분 길이 계산
+    const segLengths = [];
+    let totalPx = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+      segLengths.push(len);
+      totalPx += len;
+    }
+    if (totalPx === 0) return;
+
+    const sim = computeSimulation();
+    const durationMs = Math.min(8000, Math.max(2200, totalPx * 10));
+    const startTs = performance.now();
+
+    function step(now) {
+      const t = Math.min(1, (now - startTs) / durationMs);
+      const targetDist = t * totalPx;
+
+      let acc = 0;
+      let curX = pts[0].x;
+      let curY = pts[0].y;
+
+      for (let i = 0; i < segLengths.length; i++) {
+        const sLen = segLengths[i];
+        if (acc + sLen >= targetDist || i === segLengths.length - 1) {
+          const ratio = sLen > 0 ? Math.max(0, Math.min(1, (targetDist - acc) / sLen)) : 0;
+          curX = pts[i].x + (pts[i + 1].x - pts[i].x) * ratio;
+          curY = pts[i].y + (pts[i + 1].y - pts[i].y) * ratio;
+          break;
+        }
+        acc += sLen;
+      }
+
+      setDroneAt(curX, curY);
+
+      // 이동 진행도에 따라 배터리 게이지 감소 연출
+      const curBatt = Math.max(0, Math.round((100 - (100 - sim.remainingBattery) * t) * 10) / 10);
       document.getElementById("remainBattVal").textContent = `${curBatt.toFixed(1)}%`;
       document.getElementById("batteryBar").style.width = `${curBatt}%`;
 
-      if (progress < 1) {
-        animationTimer = requestAnimationFrame(frame);
+      if (t < 1) {
+        animFrameId = requestAnimationFrame(step);
       } else {
-        animationTimer = null;
-        updateAll();
-        if (typeof onDone === "function") onDone();
+        animFrameId = null;
+        updateUI();
       }
     }
 
-    animationTimer = requestAnimationFrame(frame);
+    animFrameId = requestAnimationFrame(step);
   }
 
-  function undoLastStep() {
-    stopAnimation();
-    if (currentPath.length <= 1) return;
-    if (isComplete) {
-      currentPath.pop();
-      currentPath.pop();
-      isComplete = false;
-    } else {
-      currentPath.pop();
-    }
-    updateAll();
-  }
-
-  function resetRoute() {
-    stopAnimation();
-    currentPath = ["H"];
-    isComplete = false;
-    updateAll();
-  }
-
-  function updateAll() {
-    renderRouteLines();
+  function updateUI() {
     renderNodes();
 
-    const validWeights = isWeightAssignmentValid();
-    document.getElementById("totalLoadBadge").textContent =
-      `총 물건 무게: ${getTotalWeight()}kg ${validWeights ? "" : "(1~6 중복 확인)"}`;
+    const validW = allWeightsSelected();
+    const totalW = getTotalWeight();
+    document.getElementById("totalLoadBadge").textContent = validW
+      ? `총 물건 무게: ${totalW}kg (배정 완료)`
+      : `선택된 무게 합: ${totalW}kg (A~F 6개 모두 선택 필요)`;
 
-    const statusText = document.getElementById("statusText");
-    const saveBtn = document.getElementById("saveBtn");
-    const flyOnlyBtn = document.getElementById("flyOnlyBtn");
+    const hasPath = drawnPoints.length >= 2;
+    document.getElementById("flyBtn").disabled = !(hasPath && validW);
+    document.getElementById("saveFlyBtn").disabled = !(hasPath && validW);
 
-    if (isComplete) {
-      statusText.textContent = "✅ 경로 완성! 드론 출발 또는 저장 가능";
-      statusText.style.color = "#10b981";
-      saveBtn.disabled = !validWeights;
-      flyOnlyBtn.disabled = !validWeights;
+    const routeBox = document.getElementById("routeDisplay");
+    if (visitedStops.length === 0) {
+      routeBox.innerHTML = `<span style="color:#94a3b8;">지도에 경로를 그리면 지나간 건물 순서가 표시됩니다.</span>`;
     } else {
-      const left = DELIVERY_IDS.length - (currentPath.length - 1);
-      statusText.textContent = `남은 방문 건물: ${left}곳`;
-      statusText.style.color = "#2563eb";
-      saveBtn.disabled = true;
-      flyOnlyBtn.disabled = true;
+      routeBox.innerHTML = visitedStops
+        .map((id, idx) => {
+          const cls = NODES[id].isHub ? "pill hub" : "pill";
+          const label = NODES[id].isHub
+            ? "창고(H)"
+            : `${id}(${weights[id] !== null ? weights[id] + "kg" : "?kg"})`;
+          return `<span class="${cls}">${label}</span>${idx < visitedStops.length - 1 ? " → " : ""}`;
+        })
+        .join("");
     }
 
-    document.getElementById("routeDisplay").innerHTML = currentPath
-      .map((id, idx) => {
-        const cls = id === "H" ? "pill hub" : "pill";
-        const label = id === "H" ? "창고(H)" : `${id}(${weights[id]}kg)`;
-        const arrow = idx < currentPath.length - 1 ? " → " : "";
-        return `<span class="${cls}">${label}</span>${arrow}`;
-      })
-      .join("");
-
-    const sim = simulateRoute(currentPath);
+    const sim = computeSimulation();
     document.getElementById("totalDistVal").textContent = `${sim.totalDist.toFixed(1)} km`;
     document.getElementById("totalTimeVal").textContent = formatTime(sim.totalTimeSec);
 
@@ -1023,7 +967,7 @@
 
     const tbody = document.getElementById("segmentTableBody");
     if (sim.segments.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="5" style="color:#94a3b8; padding:14px;">경로를 연결하면 구간별 계산이 표시됩니다.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" style="color:#94a3b8; padding:14px;">경로를 그리면 구간별 계산이 표시됩니다.</td></tr>`;
     } else {
       tbody.innerHTML = sim.segments
         .map(
@@ -1040,23 +984,29 @@
         .join("");
     }
 
-    const opt = findOptimalRoute();
-    document.getElementById("optimalBanner").innerHTML = `
-      <span><strong>최적 경로:</strong> ${opt.path.join(" → ")} (잔여 ${opt.sim.remainingBattery.toFixed(1)}%, ${formatTime(opt.sim.totalTimeSec)})</span>
-      <button class="btn-optimal" style="padding:4px 8px; font-size:0.75rem;" onclick="applyOptimalRoute()">적용</button>
-    `;
+    const optBanner = document.getElementById("optimalBanner");
+    const best = findBestOrder();
+    if (!best) {
+      optBanner.innerHTML = `<span><strong>무게 6개를 모두 고르면</strong> 현재 무게 기준 최적 순서를 계산합니다.</span>`;
+    } else {
+      optBanner.innerHTML = `
+        <span><strong>추천 순서:</strong> ${best.order.join(" → ")} (예상 잔여 약 ${best.estBattery.toFixed(1)}%)</span>
+        <button class="btn-opt" style="padding:4px 8px; font-size:0.75rem;" onclick="drawOptimalSmoothPath()">경로 표시</button>
+      `;
+    }
   }
 
-  function saveAndFly() {
-    if (!isComplete || !isWeightAssignmentValid()) return;
+  function saveAndStartDrone() {
+    if (!allWeightsSelected() || drawnPoints.length < 2) return;
     const input = document.getElementById("groupNameInput");
     const name = input.value.trim() || `${leaderboard.length + 1}모둠`;
-    const sim = simulateRoute(currentPath);
+    const sim = computeSimulation();
 
     leaderboard.push({
       name,
-      path: [...currentPath],
-      routeStr: currentPath.join("→"),
+      points: drawnPoints.map((p) => ({ ...p })),
+      stops: [...visitedStops],
+      routeText: visitedStops.length ? visitedStops.join("→") : "자유경로",
       totalDist: sim.totalDist,
       totalTimeSec: sim.totalTimeSec,
       remainingBattery: sim.remainingBattery
@@ -1069,23 +1019,23 @@
 
     input.value = "";
     renderLeaderboard();
-    startDroneAnimation();
+    startDroneAlongDrawnPath();
   }
 
   function renderLeaderboard() {
     const body = document.getElementById("leaderboardBody");
     if (leaderboard.length === 0) {
-      body.innerHTML = `<tr><td colspan="6" style="color:#94a3b8; padding:14px;">경로를 저장하면 모둠별 비교가 시작됩니다.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="6" style="color:#94a3b8; padding:14px;">경로를 저장하면 모둠 기록이 쌓입니다.</td></tr>`;
       return;
     }
 
     body.innerHTML = leaderboard
       .map(
         (item, idx) => `
-        <tr class="leaderboard-row ${idx === 0 ? "rank-1" : ""}" onclick="loadAndFlySaved(${idx})">
+        <tr class="leaderboard-row ${idx === 0 ? "rank-1" : ""}" onclick="replaySaved(${idx})">
           <td>${idx + 1}위</td>
           <td>${item.name}</td>
-          <td>${item.routeStr}</td>
+          <td>${item.routeText}</td>
           <td>${item.totalDist.toFixed(1)} km</td>
           <td>${formatTime(item.totalTimeSec)}</td>
           <td>${item.remainingBattery.toFixed(1)}%</td>
@@ -1095,21 +1045,23 @@
       .join("");
   }
 
-  function loadAndFlySaved(idx) {
-    currentPath = [...leaderboard[idx].path];
-    isComplete = true;
-    updateAll();
-    startDroneAnimation();
+  function replaySaved(idx) {
+    const item = leaderboard[idx];
+    drawnPoints = item.points.map((p) => ({ ...p }));
+    visitedStops = [...item.stops];
+    renderDrawnLine();
+    updateUI();
+    startDroneAlongDrawnPath(drawnPoints);
   }
 
   function clearLeaderboard() {
-    stopAnimation();
+    stopDroneAnimation();
     leaderboard = [];
     renderLeaderboard();
   }
 
-  renderWeightControls();
-  updateAll();
+  renderWeightGrid();
+  updateUI();
 </script>
 </body>
 </html>
