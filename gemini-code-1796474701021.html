@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>드론 물류 경로 & 무게 시뮬레이션 (A~F)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --accent: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+    }
+
+    header {
+      max-width: 1360px;
+      margin: 0 auto 12px auto;
+      background: var(--panel);
+      padding: 12px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    header h1 {
+      font-size: 1.2rem;
+      font-weight: 800;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      background: #eff6ff;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #bfdbfe;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 1024px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .map-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 560 / 348;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      user-select: none;
+      touch-action: none;
+    }
+
+    svg#cityMap {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .node-group {
+      cursor: pointer;
+    }
+
+    .weight-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .weight-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .weight-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .weight-item label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .weight-item select {
+      width: 100%;
+      padding: 5px 6px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    input[type="text"] {
+      padding: 8px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      width: 140px;
+    }
+
+    button {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-dark);
+    }
+
+    .btn-optimal {
+      background: #0f766e;
+      color: #fff;
+    }
+    .btn-optimal:hover:not(:disabled) {
+      background: #115e59;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #cbd5e1;
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: #fecaca;
+    }
+
+    .route-pill-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      min-height: 36px;
+      padding: 7px 10px;
+      background: #f8fafc;
+      border-radius: 10px;
+      border: 1px dashed #cbd5e1;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+      font-size: 0.8rem;
+    }
+
+    .pill.hub {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .metric-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .metric-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+
+    .metric-value {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .battery-bar-wrap {
+      width: 100%;
+      height: 11px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .battery-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--success);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .optimal-banner {
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      color: #134e4a;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    th, td {
+      padding: 6px 5px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+
+    th {
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 700;
+    }
+
+    .log-wrap {
+      max-height: 160px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+
+    .leaderboard-row {
+      cursor: pointer;
+    }
+
+    .leaderboard-row:hover {
+      background: #eff6ff;
+    }
+
+    .rank-1 {
+      font-weight: 800;
+      color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>드론 물류 경로 & 무게 시뮬레이션 (창고 → A·B·C·D·E·F)</h1>
+    <p>건물별 물건 무게(1~6kg)를 설정하고, 지도에서 건물을 순서대로 이어 경로 효율과 최적 경로를 비교하세요.</p>
+  </div>
+  <span class="badge">6개 거점 · 무게 1~6kg</span>
+</header>
+
+<div class="container">
+  <!-- 왼쪽: 지도 + 건물별 무게 설정 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 지도 경로 연결 (창고에서 시작해 A~F 6곳 연결)</span>
+      <span id="statusText" style="font-size:0.84rem; color:#2563eb;">남은 방문 건물: 6곳</span>
+    </div>
+
+    <div class="map-wrapper" id="mapWrapper">
+      <svg id="cityMap" viewBox="0 0 560 348">
+        <!-- 업로드한 지도 이미지 -->
+        <image href="wleh.jpg" x="0" y="0" width="560" height="348" preserveAspectRatio="none" />
+
+        <defs>
+          <marker id="arrowRoute" markerWidth="8" markerHeight="8" refX="14" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L8,3 z" fill="#2563eb" />
+          </marker>
+          <marker id="arrowReturn" markerWidth="8" markerHeight="8" refX="14" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L8,3 z" fill="#f59e0b" />
+          </marker>
+        </defs>
+
+        <!-- 경로 선 레이어 -->
+        <g id="routeLinesLayer"></g>
+        <!-- 드래그 임시 선 -->
+        <line id="dragLine" x1="0" y1="0" x2="0" y2="0" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="5,4" visibility="hidden" />
+        <!-- 건물 포인트 & 무게 태그 레이어 -->
+        <g id="nodesLayer"></g>
+      </svg>
+    </div>
+
+    <div class="card-title" style="margin-top:10px; margin-bottom:4px;">
+      <span>2. 건물별 물건 무게 설정 (1kg ~ 6kg)</span>
+      <button class="btn-secondary" style="padding:4px 9px; font-size:0.78rem;" onclick="applyPresetWeights()">1~6kg 기본 배치</button>
+    </div>
+    <div class="weight-grid" id="weightGrid"></div>
+
+    <div class="controls-bar">
+      <input type="text" id="groupNameInput" placeholder="모둠 이름 (예: 1모둠)" />
+      <button class="btn-secondary" id="undoBtn" onclick="undoLastStep()">↩ 되돌리기</button>
+      <button class="btn-danger" onclick="resetRoute()">경로 초기화</button>
+      <button class="btn-optimal" onclick="applyOptimalRoute()">✨ 최적 경로 적용</button>
+      <button class="btn-primary" id="saveBtn" onclick="saveGroupRecord()" disabled>모둠 기록 저장</button>
+    </div>
+  </div>
+
+  <!-- 오른쪽: 계산 결과, 최적 경로 비교, 기록표 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 시뮬레이션 계산 결과</span>
+      <span id="totalLoadBadge" style="font-size:0.84rem; color:#475569;">총 물건 무게: 21kg</span>
+    </div>
+
+    <div class="route-pill-box" id="routeDisplay"></div>
+
+    <div class="metrics-grid">
+      <div class="metric-box">
+        <div class="metric-label">총 이동 거리</div>
+        <div class="metric-value" id="totalDistVal">0.0 km</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">예상 소요 시간</div>
+        <div class="metric-value" id="totalTimeVal">0분 0초</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">남은 배터리</div>
+        <div class="metric-value" id="remainBattVal" style="color:#10b981;">100.0%</div>
+      </div>
+    </div>
+
+    <div class="battery-bar-wrap">
+      <div class="battery-bar-fill" id="batteryBar"></div>
+    </div>
+
+    <div class="optimal-banner" id="optimalBanner">
+      <span><strong>최적 경로 기준:</strong> 계산 중...</span>
+      <button class="btn-optimal" style="padding:4px 8px; font-size:0.76rem;" onclick="applyOptimalRoute()">이 경로로 보기</button>
+    </div>
+
+    <div style="font-size:0.86rem; font-weight:700; margin-bottom:5px;">구간별 무게 & 에너지 소모</div>
+    <div class="log-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>구간</th>
+            <th>거리</th>
+            <th>적재 무게</th>
+            <th>시간</th>
+            <th>배터리 소모</th>
+          </tr>
+        </thead>
+        <tbody id="segmentTableBody">
+          <tr><td colspan="5" style="color:#94a3b8; padding:14px;">경로를 연결하면 구간별 계산이 표시됩니다.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-title" style="margin-top:4px;">
+      <span>4. 모둠별 기록 비교표 (행 클릭 시 경로 표시)</span>
+      <button class="btn-secondary" style="padding:4px 8px; font-size:0.76rem;" onclick="clearLeaderboard()">비우기</button>
+    </div>
+    <div class="log-wrap" style="max-height: 155px; margin-bottom: 0;">
+      <table>
+        <thead>
+          <tr>
+            <th>순위</th>
+            <th>모둠</th>
+            <th>경로</th>
+            <th>거리</th>
+            <th>시간</th>
+            <th>잔여 배터리</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody">
+          <tr><td colspan="6" style="color:#94a3b8; padding:14px;">완성된 경로를 저장하면 순위가 비교됩니다.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  // wleh.jpg (560x348 기준) 창고 및 A~F 건물 좌표
+  const NODES = {
+    H: { id: "H", name: "창고", x: 120, y: 112, color: "#f59e0b", isHub: true },
+    A: { id: "A", name: "A", x: 422, y: 58,  color: "#ef4444" },
+    B: { id: "B", name: "B", x: 486, y: 282, color: "#3b82f6" },
+    C: { id: "C", name: "C", x: 278, y: 215, color: "#10b981" },
+    D: { id: "D", name: "D", x: 344, y: 102, color: "#8b5cf6" },
+    E: { id: "E", name: "E", x: 468, y: 18,  color: "#ec4899" },
+    F: { id: "F", name: "F", x: 540, y: 126, color: "#0ea5e9" }
+  };
+
+  const DELIVERY_IDS = ["A", "B", "C", "D", "E", "F"];
+  const PRESET_WEIGHTS = { A: 4, B: 1, C: 5, D: 3, E: 2, F: 6 };
+
+  let weights = { ...PRESET_WEIGHTS };
+  let currentPath = ["H"];
+  let isComplete = false;
+  let isDragging = false;
+  let leaderboard = [];
+  let cachedOptimalPath = null;
+
+  const svg = document.getElementById("cityMap");
+  const nodesLayer = document.getElementById("nodesLayer");
+  const routeLinesLayer = document.getElementById("routeLinesLayer");
+  const dragLine = document.getElementById("dragLine");
+
+  function getTotalWeight() {
+    return DELIVERY_IDS.reduce((sum, id) => sum + weights[id], 0);
+  }
+
+  function calcDistanceKm(id1, id2) {
+    const dx = NODES[id1].x - NODES[id2].x;
+    const dy = NODES[id1].y - NODES[id2].y;
+    const dist = Math.hypot(dx, dy) / 52; // 지도 스케일에 맞춘 거리(km)
+    return Math.round(dist * 10) / 10;
+  }
+
+  function simulateRoute(path) {
+    let remainingWeight = getTotalWeight();
+    let totalDist = 0;
+    let totalTimeSec = 0;
+    let remainingBattery = 100.0;
+    const segments = [];
+
+    for (let i = 0; i < path.length - 1; i++) {
+      const from = path[i];
+      const to = path[i + 1];
+      const dist = calcDistanceKm(from, to);
+
+      const speedSecPerKm = 18 + remainingWeight * 1.1;
+      const segTime = Math.max(1, Math.round(dist * speedSecPerKm));
+
+      // 무게가 무거울수록 단위 거리당 배터리 소모 증가
+      const drainPerKm = 0.85 + remainingWeight * 0.22;
+      const segDrain = Math.round(dist * drainPerKm * 10) / 10;
+
+      totalDist = Math.round((totalDist + dist) * 10) / 10;
+      totalTimeSec += segTime;
+      remainingBattery = Math.max(0, Math.round((remainingBattery - segDrain) * 10) / 10);
+
+      segments.push({
+        from,
+        to,
+        dist,
+        carriedWeight: remainingWeight,
+        segTime,
+        segDrain
+      });
+
+      if (!NODES[to].isHub) {
+        remainingWeight -= weights[to];
+      }
+    }
+
+    return { totalDist, totalTimeSec, remainingBattery, segments };
+  }
+
+  // 6개 지점 순열(720가지) 중 잔여 배터리가 가장 높은 최적 경로 탐색
+  function findOptimalRoute() {
+    const perm = [...DELIVERY_IDS];
+    let bestPath = ["H", ...perm, "H"];
+    let bestSim = simulateRoute(bestPath);
+
+    function heapPermute(n, arr) {
+      if (n === 1) {
+        const candidate = ["H", ...arr, "H"];
+        const sim = simulateRoute(candidate);
+        if (
+          sim.remainingBattery > bestSim.remainingBattery ||
+          (sim.remainingBattery === bestSim.remainingBattery && sim.totalTimeSec < bestSim.totalTimeSec)
+        ) {
+          bestSim = sim;
+          bestPath = candidate;
+        }
+        return;
+      }
+      for (let i = 0; i < n; i++) {
+        heapPermute(n - 1, arr);
+        if (n % 2 === 0) {
+          [arr[i], arr[n - 1]] = [arr[n - 1], arr[i]];
+        } else {
+          [arr[0], arr[n - 1]] = [arr[n - 1], arr[0]];
+        }
+      }
+    }
+
+    heapPermute(perm.length, perm);
+    cachedOptimalPath = bestPath;
+    return { path: bestPath, sim: bestSim };
+  }
+
+  function applyOptimalRoute() {
+    const { path } = findOptimalRoute();
+    currentPath = [...path];
+    isComplete = true;
+    updateAll();
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}분 ${s}초`;
+  }
+
+  // 건물별 1~6kg 선택 UI 렌더링
+  function renderWeightControls() {
+    const grid = document.getElementById("weightGrid");
+    grid.innerHTML = DELIVERY_IDS.map((id) => {
+      const options = [1, 2, 3, 4, 5, 6]
+        .map((kg) => `<option value="${kg}" ${weights[id] === kg ? "selected" : ""}>${kg} kg</option>`)
+        .join("");
+      return `
+        <div class="weight-item">
+          <label style="color:${NODES[id].color};">${id} 건물</label>
+          <select onchange="changeBuildingWeight('${id}', this.value)">${options}</select>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function changeBuildingWeight(id, val) {
+    weights[id] = Number(val);
+    updateAll();
+  }
+
+  function applyPresetWeights() {
+    weights = { ...PRESET_WEIGHTS };
+    renderWeightControls();
+    updateAll();
+  }
+
+  // 지도 위 건물 포인트 및 무게 태그 렌더링
+  function renderNodes() {
+    nodesLayer.innerHTML = "";
+    Object.values(NODES).forEach((node) => {
+      const visitedIdx = currentPath.indexOf(node.id);
+      const isSelected = visitedIdx !== -1;
+
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", "node-group");
+
+      // 외곽 원
+      const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      circle.setAttribute("cx", node.x);
+      circle.setAttribute("cy", node.y);
+      circle.setAttribute("r", node.isHub ? 14 : 12);
+      circle.setAttribute("fill", node.color);
+      circle.setAttribute("stroke", "#ffffff");
+      circle.setAttribute("stroke-width", isSelected ? "3" : "2");
+      g.appendChild(circle);
+
+      // 건물 기호 또는 방문 순서 표시
+      const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      txt.setAttribute("x", node.x);
+      txt.setAttribute("y", node.y + 4);
+      txt.setAttribute("text-anchor", "middle");
+      txt.setAttribute("fill", "#ffffff");
+      txt.setAttribute("font-size", "10");
+      txt.setAttribute("font-weight", "800");
+      txt.textContent = node.isHub ? "H" : (visitedIdx > 0 ? visitedIdx : node.id);
+      g.appendChild(txt);
+
+      // 무게 태그 배지 (배송 건물만)
+      if (!node.isHub) {
+        const tagW = 34;
+        const tagH = 14;
+        const tagX = node.x - tagW / 2;
+        const tagY = node.y + 14;
+
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", tagX);
+        rect.setAttribute("y", tagY);
+        rect.setAttribute("width", tagW);
+        rect.setAttribute("height", tagH);
+        rect.setAttribute("rx", 4);
+        rect.setAttribute("fill", "#0f172a");
+        rect.setAttribute("opacity", "0.88");
+        g.appendChild(rect);
+
+        const wTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        wTxt.setAttribute("x", node.x);
+        wTxt.setAttribute("y", tagY + 10);
+        wTxt.setAttribute("text-anchor", "middle");
+        wTxt.setAttribute("fill", "#ffffff");
+        wTxt.setAttribute("font-size", "8.5");
+        wTxt.setAttribute("font-weight", "700");
+        wTxt.textContent = `${weights[node.id]}kg`;
+        g.appendChild(wTxt);
+      }
+
+      g.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        handleNodeSelect(node.id);
+        if (!isComplete) {
+          isDragging = true;
+          const last = NODES[currentPath[currentPath.length - 1]];
+          dragLine.setAttribute("x1", last.x);
+          dragLine.setAttribute("y1", last.y);
+          dragLine.setAttribute("x2", last.x);
+          dragLine.setAttribute("y2", last.y);
+          dragLine.setAttribute("visibility", "visible");
+        }
+      });
+
+      nodesLayer.appendChild(g);
+    });
+  }
+
+  function renderRouteLines() {
+    routeLinesLayer.innerHTML = "";
+    for (let i = 0; i < currentPath.length - 1; i++) {
+      const n1 = NODES[currentPath[i]];
+      const n2 = NODES[currentPath[i + 1]];
+      const isReturn = n2.isHub;
+
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", n1.x);
+      line.setAttribute("y1", n1.y);
+      line.setAttribute("x2", n2.x);
+      line.setAttribute("y2", n2.y);
+      line.setAttribute("stroke", isReturn ? "#f59e0b" : "#2563eb");
+      line.setAttribute("stroke-width", "3.2");
+      line.setAttribute("stroke-linecap", "round");
+      if (isReturn) line.setAttribute("stroke-dasharray", "6,4");
+      line.setAttribute("marker-end", isReturn ? "url(#arrowReturn)" : "url(#arrowRoute)");
+      routeLinesLayer.appendChild(line);
+    }
+  }
+
+  function handleNodeSelect(nodeId) {
+    if (isComplete) return;
+    if (nodeId === "H") return;
+    if (currentPath.includes(nodeId)) return;
+
+    currentPath.push(nodeId);
+    if (currentPath.length === DELIVERY_IDS.length + 1) {
+      currentPath.push("H");
+      isComplete = true;
+    }
+    updateAll();
+  }
+
+  svg.addEventListener("pointermove", (e) => {
+    if (!isDragging || isComplete) return;
+    const rect = svg.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 560;
+    const y = ((e.clientY - rect.top) / rect.height) * 348;
+
+    dragLine.setAttribute("x2", x);
+    dragLine.setAttribute("y2", y);
+
+    Object.values(NODES).forEach((node) => {
+      if (!node.isHub && Math.hypot(x - node.x, y - node.y) < 18) {
+        if (!currentPath.includes(node.id)) {
+          handleNodeSelect(node.id);
+          if (!isComplete) {
+            dragLine.setAttribute("x1", node.x);
+            dragLine.setAttribute("y1", node.y);
+          } else {
+            isDragging = false;
+            dragLine.setAttribute("visibility", "hidden");
+          }
+        }
+      }
+    });
+  });
+
+  window.addEventListener("pointerup", () => {
+    isDragging = false;
+    dragLine.setAttribute("visibility", "hidden");
+  });
+
+  function undoLastStep() {
+    if (currentPath.length <= 1) return;
+    if (isComplete) {
+      currentPath.pop();
+      currentPath.pop();
+      isComplete = false;
+    } else {
+      currentPath.pop();
+    }
+    updateAll();
+  }
+
+  function resetRoute() {
+    currentPath = ["H"];
+    isComplete = false;
+    updateAll();
+  }
+
+  function updateAll() {
+    renderRouteLines();
+    renderNodes();
+
+    document.getElementById("totalLoadBadge").textContent = `총 물건 무게: ${getTotalWeight()}kg`;
+
+    const statusText = document.getElementById("statusText");
+    const saveBtn = document.getElementById("saveBtn");
+    if (isComplete) {
+      statusText.textContent = "✅ 경로 완성!";
+      statusText.style.color = "#10b981";
+      saveBtn.disabled = false;
+    } else {
+      const left = DELIVERY_IDS.length - (currentPath.length - 1);
+      statusText.textContent = `남은 방문 건물: ${left}곳`;
+      statusText.style.color = "#2563eb";
+      saveBtn.disabled = true;
+    }
+
+    document.getElementById("routeDisplay").innerHTML = currentPath
+      .map((id, idx) => {
+        const cls = id === "H" ? "pill hub" : "pill";
+        const label = id === "H" ? "창고(H)" : `${id}(${weights[id]}kg)`;
+        const arrow = idx < currentPath.length - 1 ? " → " : "";
+        return `<span class="${cls}">${label}</span>${arrow}`;
+      })
+      .join("");
+
+    const sim = simulateRoute(currentPath);
+    document.getElementById("totalDistVal").textContent = `${sim.totalDist.toFixed(1)} km`;
+    document.getElementById("totalTimeVal").textContent = formatTime(sim.totalTimeSec);
+
+    const battEl = document.getElementById("remainBattVal");
+    const battBar = document.getElementById("batteryBar");
+    battEl.textContent = `${sim.remainingBattery.toFixed(1)}%`;
+    battBar.style.width = `${sim.remainingBattery}%`;
+
+    if (sim.remainingBattery >= 45) {
+      battEl.style.color = "#10b981";
+      battBar.style.background = "#10b981";
+    } else if (sim.remainingBattery >= 25) {
+      battEl.style.color = "#f59e0b";
+      battBar.style.background = "#f59e0b";
+    } else {
+      battEl.style.color = "#ef4444";
+      battBar.style.background = "#ef4444";
+    }
+
+    const tbody = document.getElementById("segmentTableBody");
+    if (sim.segments.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" style="color:#94a3b8; padding:14px;">경로를 연결하면 구간별 계산이 표시됩니다.</td></tr>`;
+    } else {
+      tbody.innerHTML = sim.segments
+        .map(
+          (s) => `
+          <tr>
+            <td><strong>${s.from} → ${s.to}</strong></td>
+            <td>${s.dist.toFixed(1)} km</td>
+            <td>${s.carriedWeight} kg</td>
+            <td>${formatTime(s.segTime)}</td>
+            <td style="color:#ef4444; font-weight:700;">-${s.segDrain.toFixed(1)}%</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    const opt = findOptimalRoute();
+    document.getElementById("optimalBanner").innerHTML = `
+      <span><strong>최적 경로:</strong> ${opt.path.join(" → ")} (잔여 ${opt.sim.remainingBattery.toFixed(1)}%, ${formatTime(opt.sim.totalTimeSec)})</span>
+      <button class="btn-optimal" style="padding:4px 8px; font-size:0.76rem;" onclick="applyOptimalRoute()">이 경로 적용</button>
+    `;
+  }
+
+  function saveGroupRecord() {
+    if (!isComplete) return;
+    const input = document.getElementById("groupNameInput");
+    const name = input.value.trim() || `${leaderboard.length + 1}모둠`;
+    const sim = simulateRoute(currentPath);
+
+    leaderboard.push({
+      name,
+      path: [...currentPath],
+      routeStr: currentPath.join("→"),
+      totalDist: sim.totalDist,
+      totalTimeSec: sim.totalTimeSec,
+      remainingBattery: sim.remainingBattery
+    });
+
+    leaderboard.sort((a, b) => {
+      if (b.remainingBattery !== a.remainingBattery) return b.remainingBattery - a.remainingBattery;
+      return a.totalTimeSec - b.totalTimeSec;
+    });
+
+    input.value = "";
+    renderLeaderboard();
+  }
+
+  function renderLeaderboard() {
+    const body = document.getElementById("leaderboardBody");
+    if (leaderboard.length === 0) {
+      body.innerHTML = `<tr><td colspan="6" style="color:#94a3b8; padding:14px;">완성된 경로를 저장하면 순위가 비교됩니다.</td></tr>`;
+      return;
+    }
+
+    body.innerHTML = leaderboard
+      .map(
+        (item, idx) => `
+        <tr class="leaderboard-row ${idx === 0 ? "rank-1" : ""}" onclick="loadSavedPath(${idx})">
+          <td>${idx + 1}위</td>
+          <td>${item.name}</td>
+          <td>${item.routeStr}</td>
+          <td>${item.totalDist.toFixed(1)} km</td>
+          <td>${formatTime(item.totalTimeSec)}</td>
+          <td>${item.remainingBattery.toFixed(1)}%</td>
+        </tr>
+      `
+      )
+      .join("");
+  }
+
+  function loadSavedPath(idx) {
+    currentPath = [...leaderboard[idx].path];
+    isComplete = true;
+    updateAll();
+  }
+
+  function clearLeaderboard() {
+    leaderboard = [];
+    renderLeaderboard();
+  }
+
+  renderWeightControls();
+  updateAll();
+</script>
+</body>
+</html>
