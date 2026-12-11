@@ -375,18 +375,18 @@
     <h1>드론 물류 경로 & 무게 시뮬레이션</h1>
     <p>건물 무게(1~6kg)를 배정하고, 흰색 도로 위만 따라 그리며 방문 순번과 최적 경로를 확인하세요.</p>
   </div>
-  <span class="badge">흰색 도로 전용 드로잉 · 실시간 순번 기록</span>
+  <span class="badge">흰색 도로 전용 드로잉 · 건물 주변 순번 인식</span>
 </header>
 
 <div class="container">
   <div class="card">
     <div class="card-title">
-      <span>1. 흰색 도로 위만 따라 그리기 (건물 옆 길 통과 시 순번 자동 기록)</span>
+      <span>1. 흰색 도로 위만 따라 그리기 (건물 주변 길 통과 시 1, 2, 3... 순번 기록)</span>
       <span id="statusText" style="font-size:0.84rem; color:#2563eb;">흰색 도로 위에서 누른 채 드래그하세요</span>
     </div>
 
     <div class="map-guide">
-      ✏️ <strong>사용 방법:</strong> <strong>흰색 도로</strong> 위에서만 선이 그려집니다(회색·건물 블록 위는 그리지 못함). 창고(H) 옆 흰색 길에서 시작해 A~F 건물 옆 흰색 길을 차례로 지나면 <strong>1, 2, 3... 순번</strong>이 자동으로 매겨집니다.
+      ✏️ <strong>사용 방법:</strong> <strong>흰색 도로</strong> 위에서만 선이 그려집니다(회색·노란 건물 블록 안으로는 그리지 못합니다). 건물 주변 흰색 길을 지나거나 둘러싸면 방문 순서대로 <strong>1, 2, 3... 순번</strong>이 기록됩니다.
     </div>
 
     <div class="map-wrapper" id="mapWrapper">
@@ -533,26 +533,25 @@
     N53: { x: 520, y: 284 }
   };
 
-  // 각 건물이 인접한 흰색 도로 노드와 감지 반경(px)
+  // 각 건물의 블록 사각형 & 인접 도로 노드
   const NODES = {
-    H: { id: "H", name: "창고", x: 110, y: 124, color: "#f59e0b", isHub: true, roadNode: "N11" },
-    D: { id: "D", name: "D",    x: 210, y: 84,  color: "#8b5cf6", roadNode: "N21" },
-    A: { id: "A", name: "A",    x: 310, y: 84,  color: "#ef4444", roadNode: "N31" },
-    E: { id: "E", name: "E",    x: 410, y: 84,  color: "#ec4899", roadNode: "N40" },
-    F: { id: "F", name: "F",    x: 490, y: 164, color: "#0ea5e9", roadNode: "N51" },
-    C: { id: "C", name: "C",    x: 210, y: 244, color: "#10b981", roadNode: "N22" },
-    B: { id: "B", name: "B",    x: 410, y: 244, color: "#3b82f6", roadNode: "N43" }
+    H: { id: "H", name: "창고", x: 110, y: 124, color: "#f59e0b", isHub: true, roadNode: "N11", bx: 76,  by: 60,  bw: 68, bh: 48 },
+    D: { id: "D", name: "D",    x: 210, y: 84,  color: "#8b5cf6", roadNode: "N21", bx: 176, by: 60,  bw: 68, bh: 48 },
+    A: { id: "A", name: "A",    x: 310, y: 84,  color: "#ef4444", roadNode: "N31", bx: 276, by: 60,  bw: 68, bh: 48 },
+    E: { id: "E", name: "E",    x: 410, y: 84,  color: "#ec4899", roadNode: "N40", bx: 376, by: 60,  bw: 68, bh: 48 },
+    F: { id: "F", name: "F",    x: 490, y: 164, color: "#0ea5e9", roadNode: "N51", bx: 476, by: 140, bw: 28, bh: 48 },
+    C: { id: "C", name: "C",    x: 210, y: 244, color: "#10b981", roadNode: "N22", bx: 176, by: 220, bw: 68, bh: 48 },
+    B: { id: "B", name: "B",    x: 410, y: 244, color: "#3b82f6", roadNode: "N43", bx: 376, by: 220, bw: 68, bh: 48 }
   };
 
-  const BLOCKS = [
-    { x: 76,  y: 60,  w: 68, h: 48, fill: "#fef3c7", stroke: "#d97706" },
-    { x: 176, y: 60,  w: 68, h: 48, fill: "#f8fafc", stroke: "#94a3b8" },
-    { x: 276, y: 60,  w: 68, h: 48, fill: "#f8fafc", stroke: "#94a3b8" },
-    { x: 376, y: 60,  w: 68, h: 48, fill: "#f8fafc", stroke: "#94a3b8" },
-    { x: 476, y: 140, w: 28, h: 48, fill: "#f8fafc", stroke: "#94a3b8" },
-    { x: 176, y: 220, w: 68, h: 48, fill: "#f8fafc", stroke: "#94a3b8" },
-    { x: 376, y: 220, w: 68, h: 48, fill: "#f8fafc", stroke: "#94a3b8" }
-  ];
+  const BLOCKS = Object.values(NODES).map((n) => ({
+    x: n.bx,
+    y: n.by,
+    w: n.bw,
+    h: n.bh,
+    fill: n.isHub ? "#fef3c7" : "#f8fafc",
+    stroke: n.isHub ? "#d97706" : "#94a3b8"
+  }));
 
   const ROAD_EDGES = [
     ["N00", "N10"], ["N10", "N20"], ["N20", "N30"], ["N30", "N40"], ["N40", "N50"],
@@ -568,7 +567,7 @@
     ["N50", "N51"], ["N51", "N52"], ["N52", "N53"]
   ];
 
-  const ROAD_WIDTH_HALF = 9; // 흰색 도로(폭 12px) 중심선으로부터 허용 반경(px)
+  const ROAD_WIDTH_HALF = 7;
 
   const ROAD_ADJ = {};
   Object.keys(ROAD_NODES).forEach((k) => {
@@ -582,6 +581,100 @@
     ROAD_ADJ[u].push({ to: v, km, px });
     ROAD_ADJ[v].push({ to: u, km, px });
   });
+
+  // 점이 건물 블록 사각형 내부에 있는지 검사
+  function isInsideAnyBlock(pt) {
+    return BLOCKS.some(
+      (b) => pt.x >= b.x - 1 && pt.x <= b.x + b.w + 1 && pt.y >= b.y - 1 && pt.y <= b.y + b.h + 1
+    );
+  }
+
+  // 두 점 사이 선분이 건물 블록 사각형을 관통하는지 검사
+  function segmentIntersectsRect(p1, p2, rx, ry, rw, rh) {
+    let t0 = 0;
+    let t1 = 1;
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+
+    const checks = [
+      [-dx, p1.x - rx],
+      [dx, rx + rw - p1.x],
+      [-dy, p1.y - ry],
+      [dy, ry + rh - p1.y]
+    ];
+
+    for (const [p, q] of checks) {
+      if (Math.abs(p) < 1e-9) {
+        if (q < 0) return false;
+      } else {
+        const r = q / p;
+        if (p < 0) {
+          if (r > t1) return false;
+          if (r > t0) t0 = r;
+        } else {
+          if (r < t0) return false;
+          if (r < t1) t1 = r;
+        }
+      }
+    }
+    return t0 <= t1;
+  }
+
+  function segmentCrossesAnyBlock(p1, p2) {
+    if (!p1) return isInsideAnyBlock(p2);
+    return BLOCKS.some((b) => segmentIntersectsRect(p1, p2, b.x, b.y, b.w, b.h));
+  }
+
+  // 흰색 도로 중심선 위에 있고 블록을 침범하지 않을 때만 좌표 반환
+  function projectOntoWhiteRoadIfAllowed(rawPt, prevPt = null) {
+    if (isInsideAnyBlock(rawPt)) return null;
+
+    let bestPt = null;
+    let bestD = Infinity;
+
+    for (const [u, v] of ROAD_EDGES) {
+      const a = ROAD_NODES[u];
+      const b = ROAD_NODES[v];
+      const abx = b.x - a.x;
+      const aby = b.y - a.y;
+      const lenSq = abx * abx + aby * aby;
+      let t = lenSq > 0 ? ((rawPt.x - a.x) * abx + (rawPt.y - a.y) * aby) / lenSq : 0;
+      t = Math.max(0, Math.min(1, t));
+      const projX = a.x + abx * t;
+      const projY = a.y + aby * t;
+      const d = Math.hypot(rawPt.x - projX, rawPt.y - projY);
+      if (d <= ROAD_WIDTH_HALF && d < bestD) {
+        bestD = d;
+        bestPt = { x: projX, y: projY };
+      }
+    }
+
+    if (!bestPt || isInsideAnyBlock(bestPt)) return null;
+    if (prevPt && segmentCrossesAnyBlock(prevPt, bestPt)) return null;
+    return bestPt;
+  }
+
+  // 점 또는 선분이 건물 주변 도로 테두리 영역(블록 외곽 +24px)을 지나는지 판정
+  function detectPassedStops(prevPt, currPt) {
+    const hits = [];
+    const pad = 24;
+
+    Object.values(NODES).forEach((node) => {
+      const minX = node.bx - pad;
+      const maxX = node.bx + node.bw + pad;
+      const minY = node.by - pad;
+      const maxY = node.by + node.bh + pad;
+
+      const inCurrBox = currPt.x >= minX && currPt.x <= maxX && currPt.y >= minY && currPt.y <= maxY;
+      const segInBox = prevPt ? segmentIntersectsRect(prevPt, currPt, minX, minY, maxX - minX, maxY - minY) : false;
+
+      if (inCurrBox || segInBox) {
+        hits.push(node.id);
+      }
+    });
+
+    return hits;
+  }
 
   function renderMapBackground() {
     const blocksLayer = document.getElementById("blocksLayer");
@@ -615,57 +708,6 @@
       line.setAttribute("stroke-linecap", "round");
       roadsLayer.appendChild(line);
     });
-  }
-
-  // 흰색 도로 위에 있을 때만 도로 중심선 좌표 반환, 아니면 null 반환
-  function projectOntoWhiteRoadIfAllowed(rawPt) {
-    let bestPt = null;
-    let bestD = Infinity;
-
-    for (const [u, v] of ROAD_EDGES) {
-      const a = ROAD_NODES[u];
-      const b = ROAD_NODES[v];
-      const abx = b.x - a.x;
-      const aby = b.y - a.y;
-      const lenSq = abx * abx + aby * aby;
-      let t = lenSq > 0 ? ((rawPt.x - a.x) * abx + (rawPt.y - a.y) * aby) / lenSq : 0;
-      t = Math.max(0, Math.min(1, t));
-      const projX = a.x + abx * t;
-      const projY = a.y + aby * t;
-      const d = Math.hypot(rawPt.x - projX, rawPt.y - projY);
-      if (d <= ROAD_WIDTH_HALF && d < bestD) {
-        bestD = d;
-        bestPt = { x: projX, y: projY };
-      }
-    }
-
-    return bestPt;
-  }
-
-  // 점 또는 선분이 건물 인접 도로 노드를 지나가는지 판정
-  function detectPassedStops(prevPt, currPt) {
-    const hits = [];
-    Object.values(NODES).forEach((node) => {
-      const dock = ROAD_NODES[node.roadNode];
-      const dCurr = Math.hypot(currPt.x - dock.x, currPt.y - dock.y);
-      let dSeg = dCurr;
-
-      if (prevPt) {
-        const abx = currPt.x - prevPt.x;
-        const aby = currPt.y - prevPt.y;
-        const lenSq = abx * abx + aby * aby;
-        let t = lenSq > 0 ? ((dock.x - prevPt.x) * abx + (dock.y - prevPt.y) * aby) / lenSq : 0;
-        t = Math.max(0, Math.min(1, t));
-        const px = prevPt.x + abx * t;
-        const py = prevPt.y + aby * t;
-        dSeg = Math.min(dSeg, Math.hypot(dock.x - px, dock.y - py));
-      }
-
-      if (dSeg <= 22) {
-        hits.push(node.id);
-      }
-    });
-    return hits;
   }
 
   function shortestWhiteRoad(stopA, stopB) {
@@ -780,12 +822,12 @@
 
   function renderNodes() {
     nodesLayer.innerHTML = "";
-    // 배송 건물(A~F)의 방문 순번 (창고 H 제외, 지나간 순서대로 1, 2, 3...)
+    // 배송 건물(A~F)만 1, 2, 3... 순번으로 표시 (0부터 시작하지 않고 1부터 시작)
     const deliveryOrder = visitedStops.filter((id) => !NODES[id].isHub);
 
     Object.values(NODES).forEach((node) => {
-      const orderNum = node.isHub ? null : deliveryOrder.indexOf(node.id) + 1;
-      const hasOrder = orderNum > 0;
+      const idxInOrder = deliveryOrder.indexOf(node.id);
+      const orderNum = !node.isHub && idxInOrder !== -1 ? idxInOrder + 1 : null;
 
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
 
@@ -795,7 +837,7 @@
       circle.setAttribute("r", node.isHub ? 13 : 11);
       circle.setAttribute("fill", node.color);
       circle.setAttribute("stroke", "#ffffff");
-      circle.setAttribute("stroke-width", hasOrder ? "3" : "2");
+      circle.setAttribute("stroke-width", orderNum ? "3" : "2");
       g.appendChild(circle);
 
       const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -805,7 +847,7 @@
       txt.setAttribute("fill", "#ffffff");
       txt.setAttribute("font-size", "9.5");
       txt.setAttribute("font-weight", "800");
-      txt.textContent = node.isHub ? "H" : (hasOrder ? `${orderNum}` : node.id);
+      txt.textContent = node.isHub ? "H" : (orderNum ? `${orderNum}` : node.id);
       g.appendChild(txt);
 
       if (!node.isHub) {
@@ -868,7 +910,7 @@
 
   svg.addEventListener("pointerdown", (e) => {
     stopDroneAnimation();
-    const roadPt = projectOntoWhiteRoadIfAllowed(rawSvgCoords(e));
+    const roadPt = projectOntoWhiteRoadIfAllowed(rawSvgCoords(e), null);
     if (!roadPt) {
       statusTextEl.textContent = "⚠️ 흰색 도로 위에서만 그릴 수 있습니다!";
       statusTextEl.style.color = "#ef4444";
@@ -888,14 +930,14 @@
 
   svg.addEventListener("pointermove", (e) => {
     if (!isDrawing) return;
-    const roadPt = projectOntoWhiteRoadIfAllowed(rawSvgCoords(e));
+    const prev = drawnPoints[drawnPoints.length - 1] || null;
+    const roadPt = projectOntoWhiteRoadIfAllowed(rawSvgCoords(e), prev);
     if (!roadPt) {
-      statusTextEl.textContent = "⚠️ 흰색 도로를 벗어나면 선이 그려지지 않습니다";
+      statusTextEl.textContent = "⚠️ 흰색 도로 밖이나 건물 블록 위는 그리지 않습니다";
       statusTextEl.style.color = "#ef4444";
       return;
     }
 
-    const prev = drawnPoints[drawnPoints.length - 1];
     if (prev && Math.hypot(roadPt.x - prev.x, roadPt.y - prev.y) < 2) return;
 
     drawnPoints.push(roadPt);
