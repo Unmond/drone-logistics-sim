@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>드론 물류 경로 & 무게 시뮬레이션</title>
+  <title>드론 물류 경로 & 무게 시뮬레이션 (흰색 도로 전용)</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -109,7 +109,7 @@
       padding: 8px 12px;
       border-radius: 10px;
       margin-bottom: 8px;
-      line-height: 1.45;
+      line-height: 1.4;
     }
 
     .map-wrapper {
@@ -119,7 +119,7 @@
       border-radius: 12px;
       overflow: hidden;
       border: 2px solid #cbd5e1;
-      background: #cbd5e1;
+      background: #ffffff;
       user-select: none;
       touch-action: none;
       cursor: crosshair;
@@ -373,20 +373,21 @@
 <header>
   <div>
     <h1>드론 물류 경로 & 무게 시뮬레이션</h1>
-    <p>창고의 드론에서 출발해 흰색 도로와 건물 4면 진입로를 따라 A~F 건물을 방문하고 복귀하세요.</p>
+    <p>건물 무게(1~6kg)를 배정하고, 흰색 도로 중심선만을 따라 경로를 그리거나 최적 경로를 확인하세요.</p>
   </div>
-  <span class="badge">흰색 도로·진입로 전용 · 드론 직접 출발</span>
+  <span class="badge">흰색 도로 중심선 주행 · 무게 1~6kg</span>
 </header>
 
 <div class="container">
+  <!-- 왼쪽: 지도 + 무게 설정 -->
   <div class="card">
     <div class="card-title">
-      <span>1. 흰색 도로·진입로 따라 그리기 (건물 4면 진입로로 들어갔다 나오면 순번 인식)</span>
-      <span id="statusText" style="font-size:0.84rem; color:#2563eb;">창고의 드론에서 출발해 흰색 길을 따라 그리세요</span>
+      <span>1. 흰색 도로 따라 경로 그리기 / 최적 경로 확인</span>
+      <span id="statusText" style="font-size:0.84rem; color:#2563eb;">무게 6개를 고르고 흰색 도로를 따라 그려보세요</span>
     </div>
 
     <div class="map-guide">
-      ✏️ <strong>사용 방법:</strong> 오직 <strong>흰색 도로 및 각 건물 4면의 흰색 진입로</strong> 위에서만 그려집니다(회색 구역은 그릴 수 없음). 창고에 있는 <strong>드론</strong>에서 출발해 각 건물 안쪽까지 진입로로 들어갔다 나오면 <strong>1, 2, 3... 순번</strong>이 즉시 찍힙니다.
+      ✏️ <strong>사용 방법:</strong> 지도에서 <strong>흰색 길</strong>이 도로입니다. 커서로 흰색 도로를 따라 직접 그리거나, 무게 6개를 고른 뒤 <strong>[최적 경로 보기]</strong>를 누르면 건물·회색 블록을 피해서 <strong>흰색 도로 중심선으로만</strong> 최적 경로가 그려지고 드론이 이동합니다.
     </div>
 
     <div class="map-wrapper" id="mapWrapper">
@@ -397,23 +398,18 @@
           </clipPath>
         </defs>
 
-        <!-- 회색 블록 배경 -->
-        <rect x="0" y="0" width="560" height="348" fill="#cbd5e1" />
-        <g id="blocksLayer"></g>
+        <image href="wleh.jpg" x="0" y="0" width="560" height="348" preserveAspectRatio="none" />
 
-        <!-- 흰색 외곽 도로 + 건물 4면 흰색 진입로 -->
-        <g id="roadsLayer"></g>
+        <!-- 경로 선 -->
+        <polyline id="drawnPathLine" points="" fill="none" stroke="#2563eb" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
 
-        <!-- 사용자가 그린 경로 선 -->
-        <polyline id="drawnPathLine" points="" fill="none" stroke="#2563eb" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-
-        <!-- 건물(A~F) 배지 & 무게 태그 (H 배지 없음) -->
+        <!-- 건물 배지 & 무게 태그 -->
         <g id="nodesLayer"></g>
 
-        <!-- 출발점(창고)에 위치한 드론 (OIP.png) -->
-        <g id="droneMarker" transform="translate(110, 82)">
-          <circle r="17" fill="rgba(245, 158, 11, 0.25)" />
-          <circle r="15" fill="#ffffff" stroke="#d97706" stroke-width="2" />
+        <!-- 움직이는 드론 (OIP.png) -->
+        <g id="droneMarker" transform="translate(184, 152)">
+          <circle r="16" fill="rgba(37, 99, 235, 0.18)" />
+          <circle r="14.5" fill="#ffffff" stroke="#0f172a" stroke-width="1.5" />
           <image href="OIP.png" x="-14" y="-14" width="28" height="28" clip-path="url(#droneClip)" preserveAspectRatio="xMidYMid slice" />
         </g>
       </svg>
@@ -434,6 +430,7 @@
     </div>
   </div>
 
+  <!-- 오른쪽: 계산 결과 및 모둠 비교표 -->
   <div class="card">
     <div class="card-title">
       <span>3. 시뮬레이션 결과</span>
@@ -441,7 +438,7 @@
     </div>
 
     <div class="route-pill-box" id="routeDisplay">
-      <span style="color:#94a3b8;">창고의 드론에서 출발해 건물 진입로로 들어가면 순서가 표시됩니다.</span>
+      <span style="color:#94a3b8;">경로를 그리거나 최적 경로를 불러오면 방문 순서가 표시됩니다.</span>
     </div>
 
     <div class="metrics-grid">
@@ -464,7 +461,7 @@
     </div>
 
     <div class="optimal-banner" id="optimalBanner">
-      <span><strong>무게 6개를 모두 고르면</strong> 흰색 도로·진입로 기준 최적 경로를 계산합니다.</span>
+      <span><strong>무게 6개를 모두 고르면</strong> 흰색 도로 기준 최적 경로를 계산합니다.</span>
     </div>
 
     <div style="font-size:0.85rem; font-weight:700; margin-bottom:4px;">구간별 무게 & 배터리 소모</div>
@@ -510,289 +507,162 @@
 </div>
 
 <script>
-  // 외곽 격자 흰색 도로 교차점 + 각 블록의 4면(상/하/좌/우) 접속 교차점
-  // 가로 도로 y: 36, 128, 220, 312
-  // 세로 도로 x: 54, 166, 278, 390, 506
-  const ROAD_NODES = {
-    // 1행 가로선 (y = 36)
-    G00: { x: 54,  y: 36 },
-    T_H: { x: 110, y: 36 }, // 창고 북쪽 도로
-    G10: { x: 166, y: 36 },
-    T_D: { x: 222, y: 36 }, // D 북쪽 도로
-    G20: { x: 278, y: 36 },
-    T_A: { x: 334, y: 36 }, // A 북쪽 도로
-    G30: { x: 390, y: 36 },
-    T_E: { x: 448, y: 36 }, // E 북쪽 도로
-    G40: { x: 506, y: 36 },
-
-    // 창고 / D / A / E 좌·우측 도로 (y = 82)
-    L_H: { x: 54,  y: 82 }, // 창고 서쪽 도로
-    R_H: { x: 166, y: 82 }, // 창고 동쪽 & D 서쪽 도로
-    R_D: { x: 278, y: 82 }, // D 동쪽 & A 서쪽 도로
-    R_A: { x: 390, y: 82 }, // A 동쪽 & E 서쪽 도로
-    R_E: { x: 506, y: 82 }, // E 동쪽 도로
-
-    // 2행 가로선 (y = 128)
-    G01: { x: 54,  y: 128 },
-    B_H: { x: 110, y: 128 }, // 창고 남쪽 도로
-    G11: { x: 166, y: 128 },
-    B_D: { x: 222, y: 128 }, // D 남쪽 도로
-    G21: { x: 278, y: 128 },
-    B_A: { x: 334, y: 128 }, // A 남쪽 도로
-    G31: { x: 390, y: 128 },
-    B_E: { x: 448, y: 128 }, // E 남쪽 & F 북쪽 도로
-    G41: { x: 506, y: 128 },
-
-    // F 좌·우측 도로 (y = 174)
-    G02_M: { x: 54,  y: 174 },
-    G12_M: { x: 166, y: 174 },
-    G22_M: { x: 278, y: 174 },
-    L_F:   { x: 390, y: 174 }, // F 서쪽 도로
-    R_F:   { x: 506, y: 174 }, // F 동쪽 도로
-
-    // 3행 가로선 (y = 220)
-    G02: { x: 54,  y: 220 },
-    G12: { x: 166, y: 220 },
-    T_C: { x: 222, y: 220 }, // C 북쪽 도로
-    G22: { x: 278, y: 220 },
-    T_B: { x: 334, y: 220 }, // B 북쪽 도로
-    G32: { x: 390, y: 220 },
-    B_F: { x: 448, y: 220 }, // F 남쪽 도로
-    G42: { x: 506, y: 220 },
-
-    // C / B 좌·우측 도로 (y = 266)
-    G03_M: { x: 54,  y: 266 },
-    L_C:   { x: 166, y: 266 }, // C 서쪽 도로
-    R_C:   { x: 278, y: 266 }, // C 동쪽 & B 서쪽 도로
-    R_B:   { x: 390, y: 266 }, // B 동쪽 도로
-    G43_M: { x: 506, y: 266 },
-
-    // 4행 가로선 (y = 312)
-    G03: { x: 54,  y: 312 },
-    G13: { x: 166, y: 312 },
-    B_C: { x: 222, y: 312 }, // C 남쪽 도로
-    G23: { x: 278, y: 312 },
-    B_B: { x: 334, y: 312 }, // B 남쪽 도로
-    G33: { x: 390, y: 312 },
-    G43: { x: 506, y: 312 },
-
-    // 각 건물 중심 정차점 (건물의 4면 진입로가 모두 이곳으로 연결됨)
-    HUB_CENTER: { x: 110, y: 82  },
-    CTR_D:      { x: 222, y: 82  },
-    CTR_A:      { x: 334, y: 82  },
-    CTR_E:      { x: 448, y: 82  },
-    CTR_F:      { x: 448, y: 174 },
-    CTR_C:      { x: 222, y: 266 },
-    CTR_B:      { x: 334, y: 266 }
-  };
-
-  // 건물 정의 (H는 배지 없이 드론 아이콘만 표시, A~F는 배지+무게 표시)
+  // 화면에 표시되는 건물 라벨/배지 위치 (560x348)
   const NODES = {
-    H: { id: "H", name: "창고", x: 110, y: 82,  color: "#f59e0b", isHub: true,  centerNode: "HUB_CENTER", bx: 68,  by: 50,  bw: 84, bh: 64 },
-    D: { id: "D", name: "D",    x: 222, y: 82,  color: "#8b5cf6", isHub: false, centerNode: "CTR_D",      bx: 180, by: 50,  bw: 84, bh: 64 },
-    A: { id: "A", name: "A",    x: 334, y: 82,  color: "#ef4444", isHub: false, centerNode: "CTR_A",      bx: 292, by: 50,  bw: 84, bh: 64 },
-    E: { id: "E", name: "E",    x: 448, y: 82,  color: "#ec4899", isHub: false, centerNode: "CTR_E",      bx: 404, by: 50,  bw: 88, bh: 64 },
-    F: { id: "F", name: "F",    x: 448, y: 174, color: "#0ea5e9", isHub: false, centerNode: "CTR_F",      bx: 404, by: 142, bw: 88, bh: 64 },
-    C: { id: "C", name: "C",    x: 222, y: 266, color: "#10b981", isHub: false, centerNode: "CTR_C",      bx: 180, by: 234, bw: 84, bh: 64 },
-    B: { id: "B", name: "B",    x: 334, y: 266, color: "#3b82f6", isHub: false, centerNode: "CTR_B",      bx: 292, by: 234, bw: 84, bh: 64 }
+    H: { id: "H", name: "창고", x: 112, y: 114, color: "#f59e0b", isHub: true },
+    A: { id: "A", name: "A", x: 422, y: 64,  color: "#ef4444" },
+    B: { id: "B", name: "B", x: 486, y: 278, color: "#3b82f6" },
+    C: { id: "C", name: "C", x: 278, y: 212, color: "#10b981" },
+    D: { id: "D", name: "D", x: 344, y: 106, color: "#8b5cf6" },
+    E: { id: "E", name: "E", x: 454, y: 16,  color: "#ec4899" },
+    F: { id: "F", name: "F", x: 540, y: 126, color: "#0ea5e9" }
   };
 
-  // 회색 배경 구역 (도로 사이 블록들)
-  const GRAY_ZONES = [
-    { x: 68,  y: 50,  w: 84, h: 64, fill: "#fef3c7", stroke: "#f59e0b" }, // 창고 구역
-    { x: 180, y: 50,  w: 84, h: 64, fill: "#cbd5e1", stroke: "#94a3b8" }, // D 구역
-    { x: 292, y: 50,  w: 84, h: 64, fill: "#cbd5e1", stroke: "#94a3b8" }, // A 구역
-    { x: 404, y: 50,  w: 88, h: 64, fill: "#cbd5e1", stroke: "#94a3b8" }, // E 구역
+  // wleh_2.jpg (560x348) 실제 '흰색 도로 중심선' 위의 교차점 및 꺾임점만 엄선
+  // (창고: x55~165, y68~176 / D: x320~384, y76~132 / A: x396~444, y20~94 / E: x422~496, y0~34 / C: x238~336, y186~262 / B: x462~502, y256~302 / F: x528~560, y62~172)
+  const WHITE_ROAD = {
+    // 1. 창고 외곽을 감싸는 흰색 도로 (건물 내부 통과 절대 금지!)
+    W_H_TL: { x: 114, y: 52  }, // 창고 위쪽 길
+    W_H_TR: { x: 184, y: 102 }, // 창고 우상단 교차로
+    W_H_BR: { x: 184, y: 152 }, // 창고 우하단 교차로
+    W_H_BL: { x: 102, y: 188 }, // 창고 좌하단 길
+    W_H_L:  { x: 52,  y: 128 }, // 창고 좌측 길
 
-    { x: 68,  y: 142, w: 84, h: 64, fill: "#cbd5e1", stroke: "#94a3b8" }, // 빈 회색 블록 1
-    { x: 180, y: 142, w: 84, h: 64, fill: "#cbd5e1", stroke: "#94a3b8" }, // 빈 회색 블록 2
-    { x: 292, y: 142, w: 84, h: 64, fill: "#cbd5e1", stroke: "#94a3b8" }, // 빈 회색 블록 3
-    { x: 404, y: 142, w: 88, h: 64, fill: "#cbd5e1", stroke: "#94a3b8" }, // F 구역
+    // 2. 상단 흰색 도로 라인 (y ~ 10~45)
+    W_TOP1: { x: 148, y: 10  },
+    W_TOP2: { x: 222, y: 12  },
+    W_TOP3: { x: 296, y: 10  },
+    W_TOP4: { x: 374, y: 10  },
+    W_TOP5: { x: 422, y: 36  }, // E 건물 아래쪽 흰색 도로
+    W_TOP6: { x: 498, y: 34  }, // E 건물 우측 흰색 도로
+    W_TOP7: { x: 544, y: 46  },
 
-    { x: 68,  y: 234, w: 84, h: 64, fill: "#cbd5e1", stroke: "#94a3b8" }, // 빈 회색 블록 4
-    { x: 180, y: 234, w: 84, h: 64, fill: "#cbd5e1", stroke: "#94a3b8" }, // C 구역
-    { x: 292, y: 234, w: 84, h: 64, fill: "#cbd5e1", stroke: "#94a3b8" }, // B 구역
-    { x: 404, y: 234, w: 88, h: 64, fill: "#cbd5e1", stroke: "#94a3b8" }  // 빈 회색 블록 5
+    // 3. 상중단 흰색 도로 라인 (D 위쪽 ~ A 위/우측)
+    W_MID1: { x: 244, y: 42  },
+    W_MID2: { x: 312, y: 58  }, // D 좌상단 위 흰색 도로
+    W_MID3: { x: 366, y: 64  }, // D 우상단 위 흰색 도로
+    W_MID4: { x: 392, y: 56  }, // D와 A 사이 흰색 도로
+    W_MID5: { x: 454, y: 78  }, // A 아래쪽 흰색 도로
+    W_MID6: { x: 512, y: 74  }, // A 우측 ~ F 상단 흰색 도로
+
+    // 4. 중앙 흰색 도로 라인 (D 아래 ~ C 위 ~ A/F 아래)
+    W_CTR1: { x: 224, y: 146 },
+    W_CTR2: { x: 278, y: 118 }, // D 좌하단 옆 흰색 도로
+    W_CTR3: { x: 326, y: 144 }, // D 아래쪽 흰색 도로
+    W_CTR4: { x: 378, y: 146 }, // D 우하단 ~ C 우상단 흰색 도로
+    W_CTR5: { x: 412, y: 124 }, // A 남서쪽 흰색 도로
+    W_CTR6: { x: 464, y: 124 }, // A 남동쪽 ~ F 좌측 흰색 도로
+    W_CTR7: { x: 514, y: 126 }, // F 바로 좌측 흰색 도로
+
+    // 5. C 건물 주변 흰색 도로 (C: x238~336, y186~262 — 선이 C 안으로 안 들어가게 외곽만!)
+    W_C_TL: { x: 226, y: 182 }, // C 좌상단 모서리 바깥 흰색 길
+    W_C_TR: { x: 342, y: 184 }, // C 우상단 모서리 바깥 흰색 길
+    W_C_BR: { x: 348, y: 266 }, // C 우하단 모서리 바깥 흰색 길
+    W_C_BL: { x: 224, y: 254 }, // C 좌하단 모서리 바깥 흰색 길
+
+    // 6. 우측 세로 흰색 도로 라인 (F 서쪽/남쪽 ~ B 북쪽/서쪽)
+    W_R1:   { x: 404, y: 184 },
+    W_R2:   { x: 466, y: 182 }, // F 남서쪽 흰색 도로
+    W_R3:   { x: 514, y: 196 }, // F 남쪽 흰색 도로
+    W_R4:   { x: 422, y: 244 },
+    W_R5:   { x: 462, y: 244 }, // B 북서쪽 흰색 도로
+    W_R6:   { x: 514, y: 244 }, // B 북동쪽 흰색 도로
+
+    // 7. 하단 흰색 도로 라인 (B 주변 및 남쪽 도로)
+    W_B_L:  { x: 452, y: 282 }, // B 좌측 흰색 도로
+    W_B_R:  { x: 514, y: 286 }, // B 우측 흰색 도로
+    W_BOT1: { x: 162, y: 294 },
+    W_BOT2: { x: 256, y: 296 },
+    W_BOT3: { x: 356, y: 294 },
+    W_BOT4: { x: 432, y: 326 },
+    W_BOT5: { x: 492, y: 326 }
+  };
+
+  // 각 건물(창고, A~F)이 흰색 도로에 접하는 정차 포인트
+  const BUILDING_DOCK = {
+    H: "W_H_BR",
+    A: "W_MID5",
+    B: "W_B_L",
+    C: "W_C_BL",
+    D: "W_CTR3",
+    E: "W_TOP5",
+    F: "W_CTR7"
+  };
+
+  function ptOf(id) {
+    return WHITE_ROAD[id] || NODES[id];
+  }
+
+  function segPx(a, b) {
+    const p1 = ptOf(a);
+    const p2 = ptOf(b);
+    return Math.hypot(p1.x - p2.x, p1.y - p2.y);
+  }
+
+  // 순수 흰색 도로 구간끼리만 연결 (건물·회색블록 가로지르는 간선 없음)
+  const WHITE_EDGES = [
+    // 창고 외곽 흰색 도로 루프
+    ["W_H_L",  "W_H_TL"], ["W_H_TL", "W_H_TR"], ["W_H_TR", "W_H_BR"],
+    ["W_H_BR", "W_H_BL"], ["W_H_BL", "W_H_L"],
+
+    // 상단 도로
+    ["W_H_TL", "W_TOP1"], ["W_TOP1", "W_TOP2"], ["W_TOP2", "W_TOP3"],
+    ["W_TOP3", "W_TOP4"], ["W_TOP4", "W_TOP5"], ["W_TOP5", "W_TOP6"],
+    ["W_TOP6", "W_TOP7"],
+
+    // 상중단 도로 (D·A·E 주변)
+    ["W_H_TR", "W_MID1"], ["W_TOP2", "W_MID1"], ["W_MID1", "W_MID2"],
+    ["W_TOP3", "W_MID2"], ["W_MID2", "W_MID3"], ["W_TOP4", "W_MID3"],
+    ["W_MID3", "W_MID4"], ["W_MID4", "W_TOP5"], ["W_MID4", "W_MID5"],
+    ["W_TOP6", "W_MID5"], ["W_MID5", "W_MID6"], ["W_TOP7", "W_MID6"],
+
+    // 중앙 도로 (창고 → C·D·A·F 연결)
+    ["W_H_TR", "W_CTR1"], ["W_H_BR", "W_CTR1"], ["W_CTR1", "W_CTR2"],
+    ["W_MID2", "W_CTR2"], ["W_CTR2", "W_CTR3"], ["W_MID3", "W_CTR3"],
+    ["W_CTR3", "W_CTR4"], ["W_MID4", "W_CTR4"], ["W_CTR4", "W_CTR5"],
+    ["W_MID5", "W_CTR5"], ["W_CTR5", "W_CTR6"], ["W_MID6", "W_CTR6"],
+    ["W_CTR6", "W_CTR7"], ["W_MID6", "W_CTR7"],
+
+    // C 건물 외곽 흰색 도로
+    ["W_H_BL", "W_C_TL"], ["W_CTR1", "W_C_TL"], ["W_C_TL", "W_CTR3"],
+    ["W_CTR3", "W_C_TR"], ["W_CTR4", "W_C_TR"], ["W_C_TR", "W_C_BR"],
+    ["W_C_BR", "W_C_BL"], ["W_H_BL", "W_C_BL"], ["W_C_BL", "W_BOT1"],
+
+    // 우측 및 B 건물 주변 흰색 도로
+    ["W_CTR4", "W_R1"], ["W_CTR5", "W_R1"], ["W_R1", "W_R2"],
+    ["W_CTR6", "W_R2"], ["W_R2", "W_R3"], ["W_CTR7", "W_R3"],
+    ["W_C_BR", "W_R4"], ["W_R1", "W_R4"], ["W_R4", "W_R5"],
+    ["W_R2", "W_R5"], ["W_R5", "W_R6"], ["W_R3", "W_R6"],
+    ["W_R5", "W_B_L"], ["W_B_L", "W_BOT4"], ["W_B_L", "W_B_R"],
+    ["W_R6", "W_B_R"], ["W_B_R", "W_BOT5"],
+
+    // 하단 도로
+    ["W_H_BL", "W_BOT1"], ["W_C_BL", "W_BOT1"], ["W_BOT1", "W_BOT2"],
+    ["W_C_BR", "W_BOT3"], ["W_BOT2", "W_BOT3"], ["W_R4", "W_BOT3"],
+    ["W_BOT3", "W_BOT4"], ["W_BOT4", "W_BOT5"]
   ];
-
-  // 순수 흰색 도로 간선 (외곽 도로망 + 각 건물 4면의 흰색 진입로)
-  const ROAD_EDGES = [
-    // 1행 가로 도로
-    ["G00", "T_H"], ["T_H", "G10"], ["G10", "T_D"], ["T_D", "G20"],
-    ["G20", "T_A"], ["T_A", "G30"], ["G30", "T_E"], ["T_E", "G40"],
-
-    // 2행 가로 도로
-    ["G01", "B_H"], ["B_H", "G11"], ["G11", "B_D"], ["B_D", "G21"],
-    ["G21", "B_A"], ["B_A", "G31"], ["G31", "B_E"], ["B_E", "G41"],
-
-    // 3행 가로 도로
-    ["G02", "G12"], ["G12", "T_C"], ["T_C", "G22"],
-    ["G22", "T_B"], ["T_B", "G32"], ["G32", "B_F"], ["B_F", "G42"],
-
-    // 4행 가로 도로
-    ["G03", "G13"], ["G13", "B_C"], ["B_C", "G23"],
-    ["G23", "B_B"], ["B_B", "G33"], ["G33", "G43"],
-
-    // 1열 세로 도로 (x = 54)
-    ["G00", "L_H"], ["L_H", "G01"], ["G01", "G02_M"], ["G02_M", "G02"], ["G02", "G03_M"], ["G03_M", "G03"],
-
-    // 2열 세로 도로 (x = 166)
-    ["G10", "R_H"], ["R_H", "G11"], ["G11", "G12_M"], ["G12_M", "G12"], ["G12", "L_C"], ["L_C", "G13"],
-
-    // 3열 세로 도로 (x = 278)
-    ["G20", "R_D"], ["R_D", "G21"], ["G21", "G22_M"], ["G22_M", "G22"], ["G22", "R_C"], ["R_C", "G23"],
-
-    // 4열 세로 도로 (x = 390)
-    ["G30", "R_A"], ["R_A", "G31"], ["G31", "L_F"], ["L_F", "G32"], ["G32", "R_B"], ["R_B", "G33"],
-
-    // 5열 세로 도로 (x = 506)
-    ["G40", "R_E"], ["R_E", "G41"], ["G41", "R_F"], ["R_F", "G42"], ["G42", "G43_M"], ["G43_M", "G43"],
-
-    // ★ 각 건물 중심과 4면(상·하·좌·우) 흰색 도로를 연결하는 4면 진입로 ★
-    // 창고(HUB_CENTER) 4면 진입로
-    ["HUB_CENTER", "T_H"], ["HUB_CENTER", "B_H"], ["HUB_CENTER", "L_H"], ["HUB_CENTER", "R_H"],
-
-    // D 건물 4면 진입로
-    ["CTR_D", "T_D"], ["CTR_D", "B_D"], ["CTR_D", "R_H"], ["CTR_D", "R_D"],
-
-    // A 건물 4면 진입로
-    ["CTR_A", "T_A"], ["CTR_A", "B_A"], ["CTR_A", "R_D"], ["CTR_A", "R_A"],
-
-    // E 건물 4면 진입로
-    ["CTR_E", "T_E"], ["CTR_E", "B_E"], ["CTR_E", "R_A"], ["CTR_E", "R_E"],
-
-    // F 건물 4면 진입로
-    ["CTR_F", "B_E"], ["CTR_F", "B_F"], ["CTR_F", "L_F"], ["CTR_F", "R_F"],
-
-    // C 건물 4면 진입로
-    ["CTR_C", "T_C"], ["CTR_C", "B_C"], ["CTR_C", "L_C"], ["CTR_C", "R_C"],
-
-    // B 건물 4면 진입로
-    ["CTR_B", "T_B"], ["CTR_B", "B_B"], ["CTR_B", "R_C"], ["CTR_B", "R_B"]
-  ];
-
-  const ROAD_HALF_WIDTH = 7.5; // 흰색 도로 폭(12px) 위에서만 허용
 
   const ROAD_ADJ = {};
-  Object.keys(ROAD_NODES).forEach((k) => {
+  Object.keys(WHITE_ROAD).forEach((k) => {
     ROAD_ADJ[k] = [];
   });
-  ROAD_EDGES.forEach(([u, v]) => {
-    const a = ROAD_NODES[u];
-    const b = ROAD_NODES[v];
-    const px = Math.hypot(a.x - b.x, a.y - b.y);
+  WHITE_EDGES.forEach(([u, v]) => {
+    const px = segPx(u, v);
     const km = Math.round((px / 52) * 10) / 10;
     ROAD_ADJ[u].push({ to: v, km, px });
     ROAD_ADJ[v].push({ to: u, km, px });
   });
 
-  function renderMapBackground() {
-    const blocksLayer = document.getElementById("blocksLayer");
-    const roadsLayer = document.getElementById("roadsLayer");
-    blocksLayer.innerHTML = "";
-    roadsLayer.innerHTML = "";
-
-    GRAY_ZONES.forEach((z) => {
-      const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      r.setAttribute("x", z.x);
-      r.setAttribute("y", z.y);
-      r.setAttribute("width", z.w);
-      r.setAttribute("height", z.h);
-      r.setAttribute("rx", 6);
-      r.setAttribute("fill", z.fill);
-      r.setAttribute("stroke", z.stroke);
-      r.setAttribute("stroke-width", "1.5");
-      blocksLayer.appendChild(r);
-    });
-
-    ROAD_EDGES.forEach(([u, v]) => {
-      const a = ROAD_NODES[u];
-      const b = ROAD_NODES[v];
-      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      line.setAttribute("x1", a.x);
-      line.setAttribute("y1", a.y);
-      line.setAttribute("x2", b.x);
-      line.setAttribute("y2", b.y);
-      line.setAttribute("stroke", "#ffffff");
-      line.setAttribute("stroke-width", "12");
-      line.setAttribute("stroke-linecap", "round");
-      roadsLayer.appendChild(line);
-    });
-  }
-
-  // 점이 흰색 도로(외곽 도로 + 건물 4면 진입로) 위에 있는지 검사하고 중심선으로 정렬
-  function getWhiteRoadPoint(rawPt) {
-    let bestPt = null;
-    let bestD = Infinity;
-
-    for (const [u, v] of ROAD_EDGES) {
-      const a = ROAD_NODES[u];
-      const b = ROAD_NODES[v];
-      const abx = b.x - a.x;
-      const aby = b.y - a.y;
-      const lenSq = abx * abx + aby * aby;
-      let t = lenSq > 0 ? ((rawPt.x - a.x) * abx + (rawPt.y - a.y) * aby) / lenSq : 0;
-      t = Math.max(0, Math.min(1, t));
-      const projX = a.x + abx * t;
-      const projY = a.y + aby * t;
-      const d = Math.hypot(rawPt.x - projX, rawPt.y - projY);
-      if (d <= ROAD_HALF_WIDTH && d < bestD) {
-        bestD = d;
-        bestPt = { x: projX, y: projY };
-      }
-    }
-
-    return bestPt;
-  }
-
-  // 두 점 사이 선분이 중간 지점까지 모두 흰색 도로 위에 있는지 검증 (회색 구역 점프 차단)
-  function isSegmentOnWhiteRoad(p1, p2) {
-    if (!p1) return true;
-    const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-    const steps = Math.max(2, Math.ceil(dist / 4));
-    for (let i = 1; i < steps; i++) {
-      const t = i / steps;
-      const mid = { x: p1.x + (p2.x - p1.x) * t, y: p1.y + (p2.y - p1.y) * t };
-      if (!getWhiteRoadPoint(mid)) return false;
-    }
-    return true;
-  }
-
-  // 건물의 4면 진입로를 통해 건물 중심 정차점에 도달했는지 판정
-  function detectReachedBuildings(prevPt, currPt) {
-    const hits = [];
-    Object.values(NODES).forEach((node) => {
-      const ctr = ROAD_NODES[node.centerNode];
-      const dCurr = Math.hypot(currPt.x - ctr.x, currPt.y - ctr.y);
-      let dSeg = dCurr;
-
-      if (prevPt) {
-        const abx = currPt.x - prevPt.x;
-        const aby = currPt.y - prevPt.y;
-        const lenSq = abx * abx + aby * aby;
-        let t = lenSq > 0 ? ((ctr.x - prevPt.x) * abx + (ctr.y - prevPt.y) * aby) / lenSq : 0;
-        t = Math.max(0, Math.min(1, t));
-        const px = prevPt.x + abx * t;
-        const py = prevPt.y + aby * t;
-        dSeg = Math.min(dSeg, Math.hypot(ctr.x - px, ctr.y - py));
-      }
-
-      if (dSeg <= 16) {
-        hits.push(node.id);
-      }
-    });
-    return hits;
-  }
-
+  // 두 건물(의 흰색 도로 정차점) 사이를 흰색 도로로만 잇는 최단 경로
   function shortestWhiteRoad(stopA, stopB) {
-    const startId = NODES[stopA].centerNode;
-    const endId = NODES[stopB].centerNode;
+    const startId = BUILDING_DOCK[stopA];
+    const endId = BUILDING_DOCK[stopB];
     if (startId === endId) {
-      const p = ROAD_NODES[startId];
+      const p = ptOf(startId);
       return { points: [{ x: p.x, y: p.y }], distKm: 0 };
     }
 
-    const ids = Object.keys(ROAD_NODES);
+    const ids = Object.keys(WHITE_ROAD);
     const dist = {};
     const prev = {};
     const done = new Set();
@@ -831,9 +701,35 @@
       cur = prev[cur];
     }
 
-    const points = chain.map((id) => ({ x: ROAD_NODES[id].x, y: ROAD_NODES[id].y }));
+    const points = chain.map((id) => ({ x: WHITE_ROAD[id].x, y: WHITE_ROAD[id].y }));
     const distKm = Math.round((dist[endId] === Infinity ? 2.0 : dist[endId]) * 10) / 10;
     return { points, distKm };
+  }
+
+  // 커서로 그린 점을 가장 가까운 흰색 도로 중심선 점으로 스냅
+  function snapToWhiteRoad(rawPt) {
+    let bestPt = { x: rawPt.x, y: rawPt.y };
+    let bestD = Infinity;
+
+    for (const [u, v] of WHITE_EDGES) {
+      const a = WHITE_ROAD[u];
+      const b = WHITE_ROAD[v];
+      const abx = b.x - a.x;
+      const aby = b.y - a.y;
+      const lenSq = abx * abx + aby * aby;
+      let t = lenSq > 0 ? ((rawPt.x - a.x) * abx + (rawPt.y - a.y) * aby) / lenSq : 0;
+      t = Math.max(0, Math.min(1, t));
+      const projX = a.x + abx * t;
+      const projY = a.y + aby * t;
+      const d = Math.hypot(rawPt.x - projX, rawPt.y - projY);
+      if (d < bestD) {
+        bestD = d;
+        bestPt = { x: projX, y: projY };
+      }
+    }
+
+    // 흰색 도로에서 너무 멀리 떨어진 점(건물 중앙 등)은 가장 가까운 흰색 도로로 당김
+    return bestPt;
   }
 
   const DELIVERY_IDS = ["A", "B", "C", "D", "E", "F"];
@@ -896,23 +792,17 @@
 
   function renderNodes() {
     nodesLayer.innerHTML = "";
-    const deliveryOrder = visitedStops.filter((id) => !NODES[id].isHub);
-
-    // H 배지는 그리지 않고(드론이 H 역할), A~F 건물만 표시
-    DELIVERY_IDS.forEach((id) => {
-      const node = NODES[id];
-      const idxInOrder = deliveryOrder.indexOf(id);
-      const orderNum = idxInOrder !== -1 ? idxInOrder + 1 : null;
-
+    Object.values(NODES).forEach((node) => {
+      const visitIdx = visitedStops.indexOf(node.id);
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
 
       const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
       circle.setAttribute("cx", node.x);
       circle.setAttribute("cy", node.y);
-      circle.setAttribute("r", 11);
+      circle.setAttribute("r", node.isHub ? 13 : 11);
       circle.setAttribute("fill", node.color);
       circle.setAttribute("stroke", "#ffffff");
-      circle.setAttribute("stroke-width", orderNum ? "3" : "2");
+      circle.setAttribute("stroke-width", visitIdx !== -1 ? "3" : "2");
       g.appendChild(circle);
 
       const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -922,40 +812,53 @@
       txt.setAttribute("fill", "#ffffff");
       txt.setAttribute("font-size", "9.5");
       txt.setAttribute("font-weight", "800");
-      txt.textContent = orderNum ? `${orderNum}` : node.id;
+      txt.textContent = node.isHub ? "H" : (visitIdx !== -1 ? visitIdx : node.id);
       g.appendChild(txt);
 
-      const wLabel = weights[node.id] !== null ? `${weights[node.id]}kg` : "?kg";
-      const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      rect.setAttribute("x", node.x - 16);
-      rect.setAttribute("y", node.y + 13);
-      rect.setAttribute("width", 32);
-      rect.setAttribute("height", 13);
-      rect.setAttribute("rx", 4);
-      rect.setAttribute("fill", "#0f172a");
-      rect.setAttribute("opacity", "0.9");
-      g.appendChild(rect);
+      if (!node.isHub) {
+        const wLabel = weights[node.id] !== null ? `${weights[node.id]}kg` : "?kg";
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", node.x - 16);
+        rect.setAttribute("y", node.y + 13);
+        rect.setAttribute("width", 32);
+        rect.setAttribute("height", 13);
+        rect.setAttribute("rx", 4);
+        rect.setAttribute("fill", "#0f172a");
+        rect.setAttribute("opacity", "0.9");
+        g.appendChild(rect);
 
-      const wTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
-      wTxt.setAttribute("x", node.x);
-      wTxt.setAttribute("y", node.y + 22.5);
-      wTxt.setAttribute("text-anchor", "middle");
-      wTxt.setAttribute("fill", "#ffffff");
-      wTxt.setAttribute("font-size", "8.2");
-      wTxt.setAttribute("font-weight", "700");
-      wTxt.textContent = wLabel;
-      g.appendChild(wTxt);
+        const wTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        wTxt.setAttribute("x", node.x);
+        wTxt.setAttribute("y", node.y + 22.5);
+        wTxt.setAttribute("text-anchor", "middle");
+        wTxt.setAttribute("fill", "#ffffff");
+        wTxt.setAttribute("font-size", "8.2");
+        wTxt.setAttribute("font-weight", "700");
+        wTxt.textContent = wLabel;
+        g.appendChild(wTxt);
+      }
 
       nodesLayer.appendChild(g);
     });
   }
 
-  function rawSvgCoords(e) {
+  function svgCoordsFromEvent(e) {
     const rect = svg.getBoundingClientRect();
-    return {
+    const raw = {
       x: Math.max(0, Math.min(560, ((e.clientX - rect.left) / rect.width) * 560)),
       y: Math.max(0, Math.min(348, ((e.clientY - rect.top) / rect.height) * 348))
     };
+    return snapToWhiteRoad(raw);
+  }
+
+  function checkHitBuilding(pt) {
+    for (const node of Object.values(NODES)) {
+      const dock = WHITE_ROAD[BUILDING_DOCK[node.id]];
+      if (Math.hypot(pt.x - node.x, pt.y - node.y) <= 20 || Math.hypot(pt.x - dock.x, pt.y - dock.y) <= 14) {
+        return node.id;
+      }
+    }
+    return null;
   }
 
   function recordVisitedNode(id) {
@@ -979,61 +882,28 @@
     }
   }
 
-  const statusTextEl = document.getElementById("statusText");
-
   svg.addEventListener("pointerdown", (e) => {
     stopDroneAnimation();
-    const raw = rawSvgCoords(e);
-    const roadPt = getWhiteRoadPoint(raw);
-    if (!roadPt) {
-      statusTextEl.textContent = "⚠️ 흰색 도로 위에서만 그릴 수 있습니다!";
-      statusTextEl.style.color = "#ef4444";
-      return;
-    }
-
-    // 창고(H) 드론 위치에서 출발
-    const hubStart = { x: ROAD_NODES.HUB_CENTER.x, y: ROAD_NODES.HUB_CENTER.y };
     isDrawing = true;
-    visitedStops = ["H"];
-
-    if (Math.hypot(roadPt.x - hubStart.x, roadPt.y - hubStart.y) <= 22) {
-      drawnPoints = [hubStart];
-    } else if (isSegmentOnWhiteRoad(hubStart, roadPt)) {
-      drawnPoints = [hubStart, roadPt];
-    } else {
-      drawnPoints = [hubStart];
-      statusTextEl.textContent = "⚠️ 창고의 드론부터 흰색 길을 따라 연결해 주세요!";
-      statusTextEl.style.color = "#ef4444";
-      renderDrawnLine();
-      setDroneAt(hubStart.x, hubStart.y);
-      updateUI();
-      return;
-    }
-
-    detectReachedBuildings(hubStart, roadPt).forEach((id) => recordVisitedNode(id));
-    statusTextEl.textContent = "✏️ 흰색 도로·진입로를 따라 그리는 중...";
-    statusTextEl.style.color = "#2563eb";
+    const pt = svgCoordsFromEvent(e);
+    drawnPoints = [pt];
+    visitedStops = [];
+    const hit = checkHitBuilding(pt);
+    if (hit) recordVisitedNode(hit);
     renderDrawnLine();
-    setDroneAt(hubStart.x, hubStart.y);
+    setDroneAt(pt.x, pt.y);
     updateUI();
   });
 
   svg.addEventListener("pointermove", (e) => {
     if (!isDrawing) return;
+    const pt = svgCoordsFromEvent(e);
     const prev = drawnPoints[drawnPoints.length - 1];
-    const roadPt = getWhiteRoadPoint(rawSvgCoords(e));
-    if (!roadPt || !isSegmentOnWhiteRoad(prev, roadPt)) {
-      statusTextEl.textContent = "⚠️ 회색 구역은 그릴 수 없습니다 (흰색 도로만 가능)";
-      statusTextEl.style.color = "#ef4444";
-      return;
-    }
+    if (prev && Math.hypot(pt.x - prev.x, pt.y - prev.y) < 3) return;
 
-    if (prev && Math.hypot(roadPt.x - prev.x, roadPt.y - prev.y) < 2) return;
-
-    drawnPoints.push(roadPt);
-    detectReachedBuildings(prev, roadPt).forEach((id) => recordVisitedNode(id));
-    statusTextEl.textContent = "✏️ 흰색 도로·진입로를 따라 그리는 중...";
-    statusTextEl.style.color = "#2563eb";
+    drawnPoints.push(pt);
+    const hit = checkHitBuilding(pt);
+    if (hit) recordVisitedNode(hit);
     renderDrawnLine();
     updateUI();
   });
@@ -1041,8 +911,6 @@
   window.addEventListener("pointerup", () => {
     if (!isDrawing) return;
     isDrawing = false;
-    statusTextEl.textContent = "흰색 도로 경로 그리기 완료";
-    statusTextEl.style.color = "#10b981";
     updateUI();
   });
 
@@ -1055,9 +923,8 @@
     drawnPoints = [];
     visitedStops = [];
     renderDrawnLine();
-    setDroneAt(ROAD_NODES.HUB_CENTER.x, ROAD_NODES.HUB_CENTER.y);
-    statusTextEl.textContent = "창고의 드론에서 출발해 흰색 길을 따라 그리세요";
-    statusTextEl.style.color = "#2563eb";
+    const startDock = WHITE_ROAD[BUILDING_DOCK.H];
+    setDroneAt(startDock.x, startDock.y);
     updateUI();
   }
 
@@ -1086,11 +953,11 @@
 
     const stopMarkers = [];
     visitedStops.forEach((stopId) => {
-      const ctr = ROAD_NODES[NODES[stopId].centerNode];
+      const dock = WHITE_ROAD[BUILDING_DOCK[stopId]];
       let bestIdx = 0;
       let bestD = Infinity;
       drawnPoints.forEach((p, idx) => {
-        const d = Math.hypot(p.x - ctr.x, p.y - ctr.y);
+        const d = Math.hypot(p.x - dock.x, p.y - dock.y);
         if (d < bestD) {
           bestD = d;
           bestIdx = idx;
@@ -1140,8 +1007,8 @@
       totalTimeSec = segTime;
       remainingBattery = Math.max(0, Math.round((100 - segDrain) * 10) / 10);
       segments.push({
-        from: "창고(드론)",
-        to: "이동 중",
+        from: "시작점",
+        to: "현재 위치",
         dist,
         carriedWeight: remainingWeight,
         segTime,
@@ -1152,6 +1019,7 @@
     return { totalDist, totalTimeSec, remainingBattery, segments };
   }
 
+  // 흰색 도로(shortestWhiteRoad)만 사용하여 최적 방문 순서 탐색
   function findBestWhiteRoadOrder() {
     if (!allWeightsSelected()) return null;
 
@@ -1307,13 +1175,13 @@
 
     const routeBox = document.getElementById("routeDisplay");
     if (visitedStops.length === 0) {
-      routeBox.innerHTML = `<span style="color:#94a3b8;">창고의 드론에서 출발해 건물 진입로로 들어가면 순서가 표시됩니다.</span>`;
+      routeBox.innerHTML = `<span style="color:#94a3b8;">경로를 그리거나 최적 경로를 불러오면 방문 순서가 표시됩니다.</span>`;
     } else {
       routeBox.innerHTML = visitedStops
         .map((id, idx) => {
           const cls = NODES[id].isHub ? "pill hub" : "pill";
           const label = NODES[id].isHub
-            ? "창고(드론)"
+            ? "창고(H)"
             : `${id}(${weights[id] !== null ? weights[id] + "kg" : "?kg"})`;
           return `<span class="${cls}">${label}</span>${idx < visitedStops.length - 1 ? " → " : ""}`;
         })
@@ -1362,11 +1230,10 @@
     const optBanner = document.getElementById("optimalBanner");
     const best = findBestWhiteRoadOrder();
     if (!best) {
-      optBanner.innerHTML = `<span><strong>무게 6개를 모두 고르면</strong> 흰색 도로·진입로 기준 최적 경로를 계산합니다.</span>`;
+      optBanner.innerHTML = `<span><strong>무게 6개를 모두 고르면</strong> 흰색 도로 기준 최적 경로를 계산합니다.</span>`;
     } else {
-      const displayOrder = best.order.map((id) => (id === "H" ? "창고" : id)).join(" → ");
       optBanner.innerHTML = `
-        <span><strong>흰색 도로 최적 순서:</strong> ${displayOrder} (예상 잔여 약 ${best.estBattery.toFixed(1)}%)</span>
+        <span><strong>흰색 도로 최적 순서:</strong> ${best.order.join(" → ")} (예상 잔여 약 ${best.estBattery.toFixed(1)}%)</span>
         <button class="btn-opt" style="padding:4px 8px; font-size:0.75rem;" onclick="drawOptimalRoadPath()">경로 표시</button>
       `;
     }
@@ -1382,7 +1249,7 @@
       name,
       points: drawnPoints.map((p) => ({ ...p })),
       stops: [...visitedStops],
-      routeText: visitedStops.length ? visitedStops.map((id) => (id === "H" ? "창고" : id)).join("→") : "도로경로",
+      routeText: visitedStops.length ? visitedStops.join("→") : "흰색도로경로",
       totalDist: sim.totalDist,
       totalTimeSec: sim.totalTimeSec,
       remainingBattery: sim.remainingBattery
@@ -1436,7 +1303,6 @@
     renderLeaderboard();
   }
 
-  renderMapBackground();
   renderWeightGrid();
   updateUI();
 </script>
