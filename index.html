@@ -13,6 +13,7 @@
       --fly: #7c3aed;
       --fly-dark: #6d28d9;
       --opt: #0f766e;
+      --opt-dark: #115e59;
       --success: #10b981;
       --danger: #ef4444;
       --text: #0f172a;
@@ -118,7 +119,7 @@
       border-radius: 12px;
       overflow: hidden;
       border: 2px solid #cbd5e1;
-      background: #ffffff;
+      background: #e2e8f0;
       user-select: none;
       touch-action: none;
       cursor: crosshair;
@@ -220,6 +221,9 @@
     .btn-opt {
       background: var(--opt);
       color: #fff;
+    }
+    .btn-opt:hover:not(:disabled) {
+      background: var(--opt-dark);
     }
 
     .btn-secondary {
@@ -369,21 +373,21 @@
 <header>
   <div>
     <h1>드론 물류 경로 & 무게 시뮬레이션</h1>
-    <p>건물 무게(1~6kg)를 배정하고, 커서로 지도 위 도로를 따라 경로를 그린 뒤 드론을 출발시켜 보세요.</p>
+    <p>건물 무게(1~6kg)를 배정하고, 흰색 도로를 따라 경로를 그리거나 최적 경로를 확인하세요.</p>
   </div>
-  <span class="badge">커서 직접 드로잉 · 무게 변경 가능</span>
+  <span class="badge">최적경로 지도 내장 · 무게 1~6kg</span>
 </header>
 
 <div class="container">
-  <!-- 왼쪽: 지도 + 무게 설정 -->
+  <!-- 왼쪽: SVG 도로 지도 + 무게 설정 -->
   <div class="card">
     <div class="card-title">
-      <span>1. 커서로 지도 길 따라 경로 그리기</span>
-      <span id="statusText" style="font-size:0.84rem; color:#2563eb;">창고에서 시작해 A~F를 지나 창고로 그리세요</span>
+      <span>1. 흰색 도로 따라 경로 그리기 / 최적 경로 확인</span>
+      <span id="statusText" style="font-size:0.84rem; color:#2563eb;">무게 6개를 고르고 흰색 도로를 따라 그려보세요</span>
     </div>
 
     <div class="map-guide">
-      ✏️ <strong>그리기 방법:</strong> 창고 근처에서 마우스나 손가락을 누른 채 지도 위의 길·도로를 따라 <strong>A, B, C, D, E, F</strong> 건물을 지나며 선을 그리세요. 다 그린 뒤 <strong>[드론 출발]</strong> 또는 <strong>[저장 & 드론 출발]</strong>을 누르면 그린 선을 따라 드론이 움직입니다.
+      ✏️ <strong>사용 방법:</strong> 회색 구역 위 <strong>흰색 선</strong>이 도로입니다. 커서로 흰색 도로를 따라 직접 그리거나, 무게 6개를 고른 뒤 <strong>[최적 경로 보기]</strong>를 누르면 건물 블록을 피해서 흰색 도로로만 최적 경로가 표시됩니다.
     </div>
 
     <div class="map-wrapper" id="mapWrapper">
@@ -394,16 +398,21 @@
           </clipPath>
         </defs>
 
-        <image href="wleh.jpg" x="0" y="0" width="560" height="348" preserveAspectRatio="none" />
+        <!-- 도시 블록 배경 & 건물 -->
+        <rect x="0" y="0" width="560" height="348" fill="#cbd5e1" />
+        <g id="blocksLayer"></g>
 
-        <!-- 사용자가 커서로 그린 자유 경로 선 -->
-        <polyline id="drawnPathLine" points="" fill="none" stroke="#2563eb" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+        <!-- 흰색 도로 네트워크 -->
+        <g id="roadsLayer"></g>
 
-        <!-- 건물 포인트 & 무게 태그 -->
+        <!-- 경로 선 -->
+        <polyline id="drawnPathLine" points="" fill="none" stroke="#2563eb" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+
+        <!-- 건물 배지 & 무게 태그 -->
         <g id="nodesLayer"></g>
 
         <!-- 움직이는 드론 (OIP.png) -->
-        <g id="droneMarker" transform="translate(120, 112)">
+        <g id="droneMarker" transform="translate(140, 148)">
           <circle r="16" fill="rgba(37, 99, 235, 0.18)" />
           <circle r="14.5" fill="#ffffff" stroke="#0f172a" stroke-width="1.5" />
           <image href="OIP.png" x="-14" y="-14" width="28" height="28" clip-path="url(#droneClip)" preserveAspectRatio="xMidYMid slice" />
@@ -420,7 +429,7 @@
     <div class="controls-bar">
       <input type="text" id="groupNameInput" placeholder="모둠 이름 (예: 1모둠)" />
       <button class="btn-danger" onclick="clearDrawnPath()">경로 지우기</button>
-      <button class="btn-opt" onclick="drawOptimalSmoothPath()">✨ 최적 경로 보기</button>
+      <button class="btn-opt" id="optBtn" onclick="drawOptimalRoadPath()" disabled>✨ 최적 경로 보기</button>
       <button class="btn-fly" id="flyBtn" onclick="startDroneAlongDrawnPath()" disabled>✈ 드론 출발</button>
       <button class="btn-primary" id="saveFlyBtn" onclick="saveAndStartDrone()" disabled>저장 & 드론 출발</button>
     </div>
@@ -430,11 +439,11 @@
   <div class="card">
     <div class="card-title">
       <span>3. 시뮬레이션 결과</span>
-      <span id="totalLoadBadge" style="font-size:0.84rem; color:#475569;">선택된 총 무게: 0kg (6개 선택 필요)</span>
+      <span id="totalLoadBadge" style="font-size:0.84rem; color:#475569;">선택된 무게 합: 0kg (6개 선택 필요)</span>
     </div>
 
     <div class="route-pill-box" id="routeDisplay">
-      <span style="color:#94a3b8;">지도에 경로를 그리면 지나간 건물 순서가 표시됩니다.</span>
+      <span style="color:#94a3b8;">경로를 그리거나 최적 경로를 불러오면 방문 순서가 표시됩니다.</span>
     </div>
 
     <div class="metrics-grid">
@@ -457,7 +466,7 @@
     </div>
 
     <div class="optimal-banner" id="optimalBanner">
-      <span><strong>무게 6개를 모두 고르면</strong> 현재 무게 기준 최적 순서를 계산합니다.</span>
+      <span><strong>무게 6개를 모두 고르면</strong> 흰색 도로 기준 최적 경로를 계산합니다.</span>
     </div>
 
     <div style="font-size:0.85rem; font-weight:700; margin-bottom:4px;">구간별 무게 & 배터리 소모</div>
@@ -466,14 +475,14 @@
         <thead>
           <tr>
             <th>구간</th>
-            <th>그린 거리</th>
+            <th>도로 거리</th>
             <th>적재 무게</th>
             <th>소요 시간</th>
             <th>배터리 소모</th>
           </tr>
         </thead>
         <tbody id="segmentTableBody">
-          <tr><td colspan="5" style="color:#94a3b8; padding:14px;">경로를 그리면 구간별 계산이 표시됩니다.</td></tr>
+          <tr><td colspan="5" style="color:#94a3b8; padding:14px;">경로가 생기면 구간별 계산이 표시됩니다.</td></tr>
         </tbody>
       </table>
     </div>
@@ -503,18 +512,198 @@
 </div>
 
 <script>
-  const NODES = {
-    H: { id: "H", name: "창고", x: 120, y: 112, color: "#f59e0b", isHub: true },
-    A: { id: "A", name: "A", x: 422, y: 58,  color: "#ef4444" },
-    B: { id: "B", name: "B", x: 486, y: 282, color: "#3b82f6" },
-    C: { id: "C", name: "C", x: 278, y: 215, color: "#10b981" },
-    D: { id: "D", name: "D", x: 344, y: 102, color: "#8b5cf6" },
-    E: { id: "E", name: "E", x: 468, y: 18,  color: "#ec4899" },
-    F: { id: "F", name: "F", x: 540, y: 126, color: "#0ea5e9" }
+  // 격자형 흰색 도로 교차점 (x: 60,160,260,360,460,520 / y: 44,124,204,284)
+  const ROAD_NODES = {
+    N00: { x: 60,  y: 44  },
+    N10: { x: 160, y: 44  },
+    N20: { x: 260, y: 44  },
+    N30: { x: 360, y: 44  },
+    N40: { x: 460, y: 44  },
+    N50: { x: 520, y: 44  },
+
+    N01: { x: 60,  y: 124 },
+    N11: { x: 160, y: 124 },
+    N21: { x: 260, y: 124 },
+    N31: { x: 360, y: 124 },
+    N41: { x: 460, y: 124 },
+    N51: { x: 520, y: 124 },
+
+    N02: { x: 60,  y: 204 },
+    N12: { x: 160, y: 204 },
+    N22: { x: 260, y: 204 },
+    N32: { x: 360, y: 204 },
+    N42: { x: 460, y: 204 },
+    N52: { x: 520, y: 204 },
+
+    N03: { x: 60,  y: 284 },
+    N13: { x: 160, y: 284 },
+    N23: { x: 260, y: 284 },
+    N33: { x: 360, y: 284 },
+    N43: { x: 460, y: 284 },
+    N53: { x: 520, y: 284 }
   };
 
-  const DELIVERY_IDS = ["A", "B", "C", "D", "E", "F"];
+  // 건물 배지 위치 & 각 건물이 접하는 흰색 도로 노드
+  const NODES = {
+    H: { id: "H", name: "창고", x: 110, y: 124, color: "#f59e0b", isHub: true, roadNode: "N11" },
+    D: { id: "D", name: "D",    x: 210, y: 84,  color: "#8b5cf6", roadNode: "N21" },
+    A: { id: "A", name: "A",    x: 310, y: 84,  color: "#ef4444", roadNode: "N31" },
+    E: { id: "E", name: "E",    x: 410, y: 84,  color: "#ec4899", roadNode: "N40" },
+    F: { id: "F", name: "F",    x: 490, y: 164, color: "#0ea5e9", roadNode: "N51" },
+    C: { id: "C", name: "C",    x: 210, y: 244, color: "#10b981", roadNode: "N22" },
+    B: { id: "B", name: "B",    x: 410, y: 244, color: "#3b82f6", roadNode: "N43" }
+  };
 
+  // 건물 블록(회색/베이지 사각형) — 흰색 도로 사이에 배치되어 경로와 겹치지 않음
+  const BLOCKS = [
+    { x: 76,  y: 60,  w: 68, h: 48, fill: "#fef3c7", stroke: "#d97706", label: "창고" },
+    { x: 176, y: 60,  w: 68, h: 48, fill: "#f8fafc", stroke: "#94a3b8", label: "D" },
+    { x: 276, y: 60,  w: 68, h: 48, fill: "#f8fafc", stroke: "#94a3b8", label: "A" },
+    { x: 376, y: 60,  w: 68, h: 48, fill: "#f8fafc", stroke: "#94a3b8", label: "E" },
+    { x: 476, y: 140, w: 28, h: 48, fill: "#f8fafc", stroke: "#94a3b8", label: "F" },
+    { x: 176, y: 220, w: 68, h: 48, fill: "#f8fafc", stroke: "#94a3b8", label: "C" },
+    { x: 376, y: 220, w: 68, h: 48, fill: "#f8fafc", stroke: "#94a3b8", label: "B" }
+  ];
+
+  // 흰색 도로 간선
+  const ROAD_EDGES = [
+    ["N00", "N10"], ["N10", "N20"], ["N20", "N30"], ["N30", "N40"], ["N40", "N50"],
+    ["N01", "N11"], ["N11", "N21"], ["N21", "N31"], ["N31", "N41"], ["N41", "N51"],
+    ["N02", "N12"], ["N12", "N22"], ["N22", "N32"], ["N32", "N42"], ["N42", "N52"],
+    ["N03", "N13"], ["N13", "N23"], ["N23", "N33"], ["N33", "N43"], ["N43", "N53"],
+
+    ["N00", "N01"], ["N01", "N02"], ["N02", "N03"],
+    ["N10", "N11"], ["N11", "N12"], ["N12", "N13"],
+    ["N20", "N21"], ["N21", "N22"], ["N22", "N23"],
+    ["N30", "N31"], ["N31", "N32"], ["N32", "N33"],
+    ["N40", "N41"], ["N41", "N42"], ["N42", "N43"],
+    ["N50", "N51"], ["N51", "N52"], ["N52", "N53"]
+  ];
+
+  const ROAD_ADJ = {};
+  Object.keys(ROAD_NODES).forEach((k) => {
+    ROAD_ADJ[k] = [];
+  });
+  ROAD_EDGES.forEach(([u, v]) => {
+    const a = ROAD_NODES[u];
+    const b = ROAD_NODES[v];
+    const px = Math.hypot(a.x - b.x, a.y - b.y);
+    const km = Math.round((px / 50) * 10) / 10;
+    ROAD_ADJ[u].push({ to: v, km, px });
+    ROAD_ADJ[v].push({ to: u, km, px });
+  });
+
+  function renderMapBackground() {
+    const blocksLayer = document.getElementById("blocksLayer");
+    const roadsLayer = document.getElementById("roadsLayer");
+    blocksLayer.innerHTML = "";
+    roadsLayer.innerHTML = "";
+
+    BLOCKS.forEach((b) => {
+      const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      r.setAttribute("x", b.x);
+      r.setAttribute("y", b.y);
+      r.setAttribute("width", b.w);
+      r.setAttribute("height", b.h);
+      r.setAttribute("rx", 6);
+      r.setAttribute("fill", b.fill);
+      r.setAttribute("stroke", b.stroke);
+      r.setAttribute("stroke-width", "1.5");
+      blocksLayer.appendChild(r);
+    });
+
+    ROAD_EDGES.forEach(([u, v]) => {
+      const a = ROAD_NODES[u];
+      const b = ROAD_NODES[v];
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", a.x);
+      line.setAttribute("y1", a.y);
+      line.setAttribute("x2", b.x);
+      line.setAttribute("y2", b.y);
+      line.setAttribute("stroke", "#ffffff");
+      line.setAttribute("stroke-width", "12");
+      line.setAttribute("stroke-linecap", "round");
+      roadsLayer.appendChild(line);
+    });
+  }
+
+  function shortestWhiteRoad(stopA, stopB) {
+    const startId = NODES[stopA].roadNode;
+    const endId = NODES[stopB].roadNode;
+    if (startId === endId) {
+      const p = ROAD_NODES[startId];
+      return { points: [{ x: p.x, y: p.y }], distKm: 0 };
+    }
+
+    const ids = Object.keys(ROAD_NODES);
+    const dist = {};
+    const prev = {};
+    const done = new Set();
+
+    ids.forEach((id) => {
+      dist[id] = Infinity;
+      prev[id] = null;
+    });
+    dist[startId] = 0;
+
+    while (done.size < ids.length) {
+      let u = null;
+      let best = Infinity;
+      for (const id of ids) {
+        if (!done.has(id) && dist[id] < best) {
+          best = dist[id];
+          u = id;
+        }
+      }
+      if (u === null || u === endId) break;
+      done.add(u);
+
+      for (const edge of ROAD_ADJ[u]) {
+        const nd = dist[u] + edge.km;
+        if (nd < dist[edge.to]) {
+          dist[edge.to] = nd;
+          prev[edge.to] = u;
+        }
+      }
+    }
+
+    const chain = [];
+    let cur = endId;
+    while (cur !== null) {
+      chain.unshift(cur);
+      cur = prev[cur];
+    }
+
+    const points = chain.map((id) => ({ x: ROAD_NODES[id].x, y: ROAD_NODES[id].y }));
+    const distKm = Math.round((dist[endId] === Infinity ? 2.0 : dist[endId]) * 10) / 10;
+    return { points, distKm };
+  }
+
+  function snapToWhiteRoad(rawPt) {
+    let bestPt = { x: rawPt.x, y: rawPt.y };
+    let bestD = Infinity;
+
+    for (const [u, v] of ROAD_EDGES) {
+      const a = ROAD_NODES[u];
+      const b = ROAD_NODES[v];
+      const abx = b.x - a.x;
+      const aby = b.y - a.y;
+      const lenSq = abx * abx + aby * aby;
+      let t = lenSq > 0 ? ((rawPt.x - a.x) * abx + (rawPt.y - a.y) * aby) / lenSq : 0;
+      t = Math.max(0, Math.min(1, t));
+      const projX = a.x + abx * t;
+      const projY = a.y + aby * t;
+      const d = Math.hypot(rawPt.x - projX, rawPt.y - projY);
+      if (d < bestD) {
+        bestD = d;
+        bestPt = { x: projX, y: projY };
+      }
+    }
+
+    return bestPt;
+  }
+
+  const DELIVERY_IDS = ["A", "B", "C", "D", "E", "F"];
   let weights = { A: null, B: null, C: null, D: null, E: null, F: null };
   let drawnPoints = [];
   let visitedStops = [];
@@ -626,15 +815,17 @@
 
   function svgCoordsFromEvent(e) {
     const rect = svg.getBoundingClientRect();
-    return {
+    const raw = {
       x: Math.max(0, Math.min(560, ((e.clientX - rect.left) / rect.width) * 560)),
       y: Math.max(0, Math.min(348, ((e.clientY - rect.top) / rect.height) * 348))
     };
+    return snapToWhiteRoad(raw);
   }
 
   function checkHitBuilding(pt) {
     for (const node of Object.values(NODES)) {
-      if (Math.hypot(pt.x - node.x, pt.y - node.y) <= 18) {
+      const dock = ROAD_NODES[node.roadNode];
+      if (Math.hypot(pt.x - node.x, pt.y - node.y) <= 22 || Math.hypot(pt.x - dock.x, pt.y - dock.y) <= 16) {
         return node.id;
       }
     }
@@ -671,6 +862,7 @@
     const hit = checkHitBuilding(pt);
     if (hit) recordVisitedNode(hit);
     renderDrawnLine();
+    setDroneAt(pt.x, pt.y);
     updateUI();
   });
 
@@ -702,7 +894,8 @@
     drawnPoints = [];
     visitedStops = [];
     renderDrawnLine();
-    setDroneAt(NODES.H.x, NODES.H.y);
+    const startDock = ROAD_NODES[NODES.H.roadNode];
+    setDroneAt(startDock.x, startDock.y);
     updateUI();
   }
 
@@ -715,7 +908,7 @@
     for (let i = 1; i < points.length; i++) {
       pxLen += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
     }
-    return Math.round((pxLen / 52) * 10) / 10;
+    return Math.round((pxLen / 50) * 10) / 10;
   }
 
   function computeSimulation() {
@@ -731,11 +924,11 @@
 
     const stopMarkers = [];
     visitedStops.forEach((stopId) => {
-      const n = NODES[stopId];
+      const dock = ROAD_NODES[NODES[stopId].roadNode];
       let bestIdx = 0;
       let bestD = Infinity;
       drawnPoints.forEach((p, idx) => {
-        const d = Math.hypot(p.x - n.x, p.y - n.y);
+        const d = Math.hypot(p.x - dock.x, p.y - dock.y);
         if (d < bestD) {
           bestD = d;
           bestIdx = idx;
@@ -797,27 +990,52 @@
     return { totalDist, totalTimeSec, remainingBattery, segments };
   }
 
-  function findBestOrder() {
+  function findBestWhiteRoadOrder() {
     if (!allWeightsSelected()) return null;
+
+    const pairCache = {};
+    const allStopIds = ["H", ...DELIVERY_IDS];
+    for (const a of allStopIds) {
+      pairCache[a] = {};
+      for (const b of allStopIds) {
+        pairCache[a][b] = shortestWhiteRoad(a, b);
+      }
+    }
+
     const perm = [...DELIVERY_IDS];
     let bestOrder = ["H", ...perm, "H"];
     let bestBattery = -1;
+    let bestPoints = [];
+
+    function evalOrder(order) {
+      let w = getTotalWeight();
+      let batt = 100.0;
+      const mergedPts = [];
+
+      for (let i = 0; i < order.length - 1; i++) {
+        const u = order[i];
+        const v = order[i + 1];
+        const road = pairCache[u][v];
+        batt -= road.distKm * (0.7 + w * 0.2);
+        if (!NODES[v].isHub) w -= weights[v];
+
+        road.points.forEach((pt, idx) => {
+          if (i > 0 && idx === 0) return;
+          mergedPts.push({ ...pt });
+        });
+      }
+
+      return { batt: Math.max(0, Math.round(batt * 10) / 10), points: mergedPts };
+    }
 
     function permute(n, arr) {
       if (n === 1) {
         const order = ["H", ...arr, "H"];
-        let w = getTotalWeight();
-        let batt = 100.0;
-        for (let i = 0; i < order.length - 1; i++) {
-          const a = NODES[order[i]];
-          const b = NODES[order[i + 1]];
-          const d = Math.hypot(a.x - b.x, a.y - b.y) / 52;
-          batt -= d * (0.7 + w * 0.2);
-          if (!b.isHub) w -= weights[b.id];
-        }
-        if (batt > bestBattery) {
-          bestBattery = batt;
+        const res = evalOrder(order);
+        if (res.batt > bestBattery) {
+          bestBattery = res.batt;
           bestOrder = [...order];
+          bestPoints = res.points;
         }
         return;
       }
@@ -829,16 +1047,17 @@
     }
 
     permute(perm.length, perm);
-    return { order: bestOrder, estBattery: Math.max(0, Math.round(bestBattery * 10) / 10) };
+    return { order: bestOrder, estBattery: bestBattery, points: bestPoints };
   }
 
-  function drawOptimalSmoothPath() {
-    const best = findBestOrder();
+  function drawOptimalRoadPath() {
+    const best = findBestWhiteRoadOrder();
     if (!best) return;
     stopDroneAnimation();
-    drawnPoints = best.order.map((id) => ({ x: NODES[id].x, y: NODES[id].y }));
+    drawnPoints = best.points.map((p) => ({ ...p }));
     visitedStops = [...best.order];
     renderDrawnLine();
+    setDroneAt(drawnPoints[0].x, drawnPoints[0].y);
     updateUI();
   }
 
@@ -871,7 +1090,7 @@
     if (totalPx === 0) return;
 
     const sim = computeSimulation();
-    const durationMs = Math.min(8000, Math.max(2200, totalPx * 10));
+    const durationMs = Math.min(8500, Math.max(2400, totalPx * 10));
     const startTs = performance.now();
 
     function step(now) {
@@ -920,12 +1139,13 @@
       : `선택된 무게 합: ${totalW}kg (A~F 6개 모두 선택 필요)`;
 
     const hasPath = drawnPoints.length >= 2;
+    document.getElementById("optBtn").disabled = !validW;
     document.getElementById("flyBtn").disabled = !(hasPath && validW);
     document.getElementById("saveFlyBtn").disabled = !(hasPath && validW);
 
     const routeBox = document.getElementById("routeDisplay");
     if (visitedStops.length === 0) {
-      routeBox.innerHTML = `<span style="color:#94a3b8;">지도에 경로를 그리면 지나간 건물 순서가 표시됩니다.</span>`;
+      routeBox.innerHTML = `<span style="color:#94a3b8;">경로를 그리거나 최적 경로를 불러오면 방문 순서가 표시됩니다.</span>`;
     } else {
       routeBox.innerHTML = visitedStops
         .map((id, idx) => {
@@ -960,7 +1180,7 @@
 
     const tbody = document.getElementById("segmentTableBody");
     if (sim.segments.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="5" style="color:#94a3b8; padding:14px;">경로를 그리면 구간별 계산이 표시됩니다.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" style="color:#94a3b8; padding:14px;">경로가 생기면 구간별 계산이 표시됩니다.</td></tr>`;
     } else {
       tbody.innerHTML = sim.segments
         .map(
@@ -978,13 +1198,13 @@
     }
 
     const optBanner = document.getElementById("optimalBanner");
-    const best = findBestOrder();
+    const best = findBestWhiteRoadOrder();
     if (!best) {
-      optBanner.innerHTML = `<span><strong>무게 6개를 모두 고르면</strong> 현재 무게 기준 최적 순서를 계산합니다.</span>`;
+      optBanner.innerHTML = `<span><strong>무게 6개를 모두 고르면</strong> 흰색 도로 기준 최적 경로를 계산합니다.</span>`;
     } else {
       optBanner.innerHTML = `
-        <span><strong>추천 순서:</strong> ${best.order.join(" → ")} (예상 잔여 약 ${best.estBattery.toFixed(1)}%)</span>
-        <button class="btn-opt" style="padding:4px 8px; font-size:0.75rem;" onclick="drawOptimalSmoothPath()">경로 표시</button>
+        <span><strong>흰색 도로 최적 순서:</strong> ${best.order.join(" → ")} (예상 잔여 약 ${best.estBattery.toFixed(1)}%)</span>
+        <button class="btn-opt" style="padding:4px 8px; font-size:0.75rem;" onclick="drawOptimalRoadPath()">경로 표시</button>
       `;
     }
   }
@@ -999,7 +1219,7 @@
       name,
       points: drawnPoints.map((p) => ({ ...p })),
       stops: [...visitedStops],
-      routeText: visitedStops.length ? visitedStops.join("→") : "자유경로",
+      routeText: visitedStops.length ? visitedStops.join("→") : "흰색도로경로",
       totalDist: sim.totalDist,
       totalTimeSec: sim.totalTimeSec,
       remainingBattery: sim.remainingBattery
@@ -1053,6 +1273,7 @@
     renderLeaderboard();
   }
 
+  renderMapBackground();
   renderWeightGrid();
   updateUI();
 </script>
