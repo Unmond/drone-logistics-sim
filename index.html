@@ -375,7 +375,7 @@
     <h1>드론 물류 경로 & 무게 시뮬레이션</h1>
     <p>모눈종이 격자선을 따라 시작점(드론)에서 출발해 건물을 방문하고 다시 시작점으로 돌아오세요.</p>
   </div>
-  <span class="badge">모눈종이 격자 주행 · 시작점 왕복 기준</span>
+  <span class="badge">모눈종이 격자 주행 · 빠른 코너 반응</span>
 </header>
 
 <div class="container">
@@ -397,17 +397,12 @@
           </clipPath>
         </defs>
 
-        <!-- 모눈종이 배경 -->
         <rect x="0" y="0" width="560" height="348" fill="#ffffff" />
         <g id="gridLayer"></g>
 
-        <!-- 사용자가 그린 격자 경로 선 -->
         <polyline id="drawnPathLine" points="" fill="none" stroke="#2563eb" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
-
-        <!-- 건물 점(A~F) & 무게 태그 -->
         <g id="nodesLayer"></g>
 
-        <!-- 시작점(드론 위치, H) -->
         <g id="droneMarker" transform="translate(80, 74)">
           <circle r="17" fill="rgba(245, 158, 11, 0.22)" />
           <circle r="15" fill="#ffffff" stroke="#d97706" stroke-width="2" />
@@ -507,7 +502,6 @@
 </div>
 
 <script>
-  // 모눈종이 격자 설정: x = 40, 80, 120, ..., 520 (13열) / y = 34, 74, 114, ..., 314 (8행)
   const GRID_COLS = 13;
   const GRID_ROWS = 8;
   const GRID_START_X = 40;
@@ -517,15 +511,18 @@
 
   const GRID_NODES = {};
   const GRID_EDGES = [];
+  const GRID_LIST = [];
 
   for (let r = 0; r < GRID_ROWS; r++) {
     for (let c = 0; c < GRID_COLS; c++) {
       const id = `G_${c}_${r}`;
-      GRID_NODES[id] = {
+      const node = {
         id,
         x: GRID_START_X + c * CELL_W,
         y: GRID_START_Y + r * CELL_H
       };
+      GRID_NODES[id] = node;
+      GRID_LIST.push(node);
     }
   }
 
@@ -537,7 +534,6 @@
     }
   }
 
-  // 시작점(H, 드론 위치)과 모눈종이 교차점 위의 건물 점(A~F)
   const NODES = {
     H: { id: "H", name: "시작점", x: 80,  y: 74,  color: "#f59e0b", isHub: true,  gridNode: "G_1_1"  },
     D: { id: "D", name: "D",      x: 240, y: 74,  color: "#8b5cf6", isHub: false, gridNode: "G_5_1"  },
@@ -565,7 +561,6 @@
     const gridLayer = document.getElementById("gridLayer");
     gridLayer.innerHTML = "";
 
-    // 세로/가로 모눈종이 선
     for (let c = 0; c < GRID_COLS; c++) {
       const x = GRID_START_X + c * CELL_W;
       const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
@@ -590,8 +585,7 @@
       gridLayer.appendChild(line);
     }
 
-    // 교차점 미세 점 표시
-    Object.values(GRID_NODES).forEach((gn) => {
+    GRID_LIST.forEach((gn) => {
       const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
       dot.setAttribute("cx", gn.x);
       dot.setAttribute("cy", gn.y);
@@ -601,8 +595,14 @@
     });
   }
 
-  // 모눈종이 선분 위로만 스냅 (모눈종이 격자선에서 14px 이내일 때만 허용)
+  // 격자선 위 스냅: 교차점 근처면 교차점으로 즉시 붙이고, 아니면 수평/수직 격자선으로 스냅
   function snapToGridLine(rawPt) {
+    for (const gn of GRID_LIST) {
+      if (Math.hypot(rawPt.x - gn.x, rawPt.y - gn.y) <= 15) {
+        return { x: gn.x, y: gn.y };
+      }
+    }
+
     let bestPt = null;
     let bestD = Infinity;
 
@@ -617,7 +617,7 @@
       const projX = a.x + abx * t;
       const projY = a.y + aby * t;
       const d = Math.hypot(rawPt.x - projX, rawPt.y - projY);
-      if (d <= 14 && d < bestD) {
+      if (d <= 16 && d < bestD) {
         bestD = d;
         bestPt = { x: projX, y: projY };
       }
@@ -626,15 +626,39 @@
     return bestPt;
   }
 
-  // 두 점 사이가 한 직선(수평 또는 수직 격자선)을 따라 이동하는지 검증
-  function isValidGridStep(prevPt, nextPt) {
-    if (!prevPt) return true;
+  // 이전 점에서 새 점으로 갈 때 우회전/코너 꺾임도 끊김 없이 직각 경유점으로 변환
+  function buildOrthogonalSteps(prevPt, nextPt) {
+    if (!prevPt) return [nextPt];
     const dx = Math.abs(nextPt.x - prevPt.x);
     const dy = Math.abs(nextPt.y - prevPt.y);
-    return dx < 0.5 || dy < 0.5;
+
+    // 이미 한 축 정렬된 이동이면 그대로 추가
+    if (dx < 0.5 || dy < 0.5) {
+      return [nextPt];
+    }
+
+    // 대각선으로 꺾어 들어갈 때 가장 가까운 격자 교차점을 경유지로 넣어 우회전을 즉시 반영
+    let bestCorner = null;
+    let bestScore = Infinity;
+    for (const gn of GRID_LIST) {
+      const dPrev = Math.hypot(gn.x - prevPt.x, gn.y - prevPt.y);
+      const dNext = Math.hypot(gn.x - nextPt.x, gn.y - nextPt.y);
+      const onHorizOrVertFromPrev = Math.abs(gn.x - prevPt.x) < 1 || Math.abs(gn.y - prevPt.y) < 1;
+      if (onHorizOrVertFromPrev && dPrev + dNext < bestScore) {
+        bestScore = dPrev + dNext;
+        bestCorner = { x: gn.x, y: gn.y };
+      }
+    }
+
+    if (bestCorner && bestScore < dx + dy + 24) {
+      return [bestCorner, nextPt];
+    }
+
+    // 경유 교차점이 없으면 L자(가로 먼저 또는 세로 먼저)로 꺾어 선이 따라오게 함
+    const elbow = { x: nextPt.x, y: prevPt.y };
+    return [elbow, nextPt];
   }
 
-  // 건물 점(A~F) 또는 시작점(H) 통과 판정 (도착은 건물을 1개 이상 지난 뒤 시작점으로 돌아올 때 인정)
   function detectPassedStops(prevPt, currPt, currentStops) {
     const hits = [];
     const deliveredCount = currentStops.filter((id) => !NODES[id].isHub).length;
@@ -654,7 +678,7 @@
         dSeg = Math.min(dSeg, Math.hypot(node.x - px, node.y - py));
       }
 
-      if (dSeg <= 15) {
+      if (dSeg <= 17) {
         if (node.isHub) {
           if (deliveredCount >= 1) hits.push("H");
         } else {
@@ -725,11 +749,20 @@
   let isDrawing = false;
   let leaderboard = [];
   let animFrameId = null;
+  let uiRafId = null;
 
   const svg = document.getElementById("cityMap");
   const drawnPathLine = document.getElementById("drawnPathLine");
   const nodesLayer = document.getElementById("nodesLayer");
   const droneMarker = document.getElementById("droneMarker");
+
+  function scheduleUIUpdate() {
+    if (uiRafId) return;
+    uiRafId = requestAnimationFrame(() => {
+      uiRafId = null;
+      updateUI();
+    });
+  }
 
   function allWeightsSelected() {
     const vals = DELIVERY_IDS.map((id) => weights[id]);
@@ -863,6 +896,7 @@
   const statusTextEl = document.getElementById("statusText");
 
   svg.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
     stopDroneAnimation();
     const snapped = snapToGridLine(rawSvgCoords(e));
     if (!snapped) {
@@ -876,10 +910,15 @@
     visitedStops = ["H"];
     drawnPoints = [startPt];
 
-    if (Math.hypot(snapped.x - startPt.x, snapped.y - startPt.y) > 4) {
-      if (isValidGridStep(startPt, snapped)) {
-        drawnPoints.push(snapped);
-        detectPassedStops(startPt, snapped, visitedStops).forEach((id) => recordVisitedNode(id));
+    if (Math.hypot(snapped.x - startPt.x, snapped.y - startPt.y) > 3) {
+      const steps = buildOrthogonalSteps(startPt, snapped);
+      let cursor = startPt;
+      for (const st of steps) {
+        if (Math.hypot(st.x - cursor.x, st.y - cursor.y) > 0.5) {
+          drawnPoints.push(st);
+          detectPassedStops(cursor, st, visitedStops).forEach((id) => recordVisitedNode(id));
+          cursor = st;
+        }
       }
     }
 
@@ -887,18 +926,29 @@
     statusTextEl.style.color = "#2563eb";
     renderDrawnLine();
     setDroneAt(startPt.x, startPt.y);
-    updateUI();
+    scheduleUIUpdate();
   });
 
   svg.addEventListener("pointermove", (e) => {
     if (!isDrawing) return;
-    const prev = drawnPoints[drawnPoints.length - 1];
     const snapped = snapToGridLine(rawSvgCoords(e));
-    if (!snapped || !isValidGridStep(prev, snapped)) return;
-    if (prev && Math.hypot(snapped.x - prev.x, snapped.y - prev.y) < 3) return;
+    if (!snapped) return;
 
-    drawnPoints.push(snapped);
-    detectPassedStops(prev, snapped, visitedStops).forEach((id) => recordVisitedNode(id));
+    let cursor = drawnPoints[drawnPoints.length - 1];
+    if (!cursor || Math.hypot(snapped.x - cursor.x, snapped.y - cursor.y) < 1.5) return;
+
+    const steps = buildOrthogonalSteps(cursor, snapped);
+    let added = false;
+    for (const st of steps) {
+      if (Math.hypot(st.x - cursor.x, st.y - cursor.y) > 0.5) {
+        drawnPoints.push(st);
+        detectPassedStops(cursor, st, visitedStops).forEach((id) => recordVisitedNode(id));
+        cursor = st;
+        added = true;
+      }
+    }
+
+    if (!added) return;
 
     const returnedToStart = visitedStops.length > 1 && visitedStops[visitedStops.length - 1] === "H";
     if (returnedToStart) {
@@ -910,7 +960,7 @@
     }
 
     renderDrawnLine();
-    updateUI();
+    scheduleUIUpdate();
   });
 
   window.addEventListener("pointerup", () => {
