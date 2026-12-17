@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>드론 물류 경로 & 무게 시뮬레이션 (모눈종이 격자)</title>
+  <title>드론 물류 경로 & 무게 시뮬레이션 (파란색 도로 전용)</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -12,8 +12,6 @@
       --primary-dark: #1d4ed8;
       --fly: #7c3aed;
       --fly-dark: #6d28d9;
-      --opt: #0f766e;
-      --opt-dark: #115e59;
       --success: #10b981;
       --danger: #ef4444;
       --text: #0f172a;
@@ -115,7 +113,7 @@
     .map-wrapper {
       position: relative;
       width: 100%;
-      aspect-ratio: 560 / 348;
+      aspect-ratio: 1000 / 634;
       border-radius: 12px;
       overflow: hidden;
       border: 2px solid #cbd5e1;
@@ -218,14 +216,6 @@
       background: var(--fly-dark);
     }
 
-    .btn-opt {
-      background: var(--opt);
-      color: #fff;
-    }
-    .btn-opt:hover:not(:disabled) {
-      background: var(--opt-dark);
-    }
-
     .btn-secondary {
       background: #e2e8f0;
       color: #1e293b;
@@ -313,21 +303,6 @@
       transition: width 0.15s linear, background 0.2s ease;
     }
 
-    .optimal-banner {
-      background: #f0fdfa;
-      border: 1px solid #99f6e4;
-      color: #134e4a;
-      padding: 7px 10px;
-      border-radius: 10px;
-      font-size: 0.8rem;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
     table {
       width: 100%;
       border-collapse: collapse;
@@ -373,40 +348,44 @@
 <header>
   <div>
     <h1>드론 물류 경로 & 무게 시뮬레이션</h1>
-    <p>촘촘한 모눈종이 격자선을 따라 시작점(드론)에서 출발해 건물을 방문하고 다시 시작점으로 돌아오세요.</p>
+    <p>지도 속 파란색 길만 따라 창고에서 출발해 건물(A~F)을 방문하고 다시 창고로 돌아오세요.</p>
   </div>
-  <span class="badge">25×16 촘촘한 격자 · 분산 건물 배치</span>
+  <span class="badge">파란색 도로 전용 · 창고 왕복 기준</span>
 </header>
 
 <div class="container">
   <div class="card">
     <div class="card-title">
-      <span>1. 모눈종이 격자 따라 경로 그리기 (시작점 출발 → 건물 방문 → 시작점 복귀)</span>
-      <span id="statusText" style="font-size:0.84rem; color:#2563eb;">시작점(드론)에서 출발해 상하좌우 모눈종이 선을 따라 그리세요</span>
+      <span>1. 파란색 길 따라 경로 그리기 (창고 출발 → 건물 방문 → 창고 복귀)</span>
+      <span id="statusText" style="font-size:0.84rem; color:#2563eb;">이미지 로딩 중...</span>
     </div>
 
     <div class="map-guide">
-      ✏️ <strong>사용 방법:</strong> 모눈종이 격자선을 따라 직진하다가 <strong>상·하·좌·우 어느 방향으로든 꺾으면 즉시 격자선으로 꺾여 그려집니다.</strong> 시작점(드론)에서 출발해 건물 점(A~F)을 지나고 <strong>다시 시작점까지 돌아와 만나야</strong> 복귀가 완료됩니다.
+      ✏️ <strong>사용 방법:</strong> 지도에 표시된 <strong>파란색 길 위에서만</strong> 선이 그려집니다. <strong>창고</strong>에서 출발해 건물(A~F)을 지나고, <strong>반드시 창고로 다시 돌아와 만나야</strong> 복귀가 완료됩니다.
     </div>
 
     <div class="map-wrapper" id="mapWrapper">
-      <svg id="cityMap" viewBox="0 0 560 348">
+      <svg id="cityMap" viewBox="0 0 1000 634">
         <defs>
           <clipPath id="droneClip">
-            <circle cx="0" cy="0" r="14" />
+            <circle cx="0" cy="0" r="22" />
           </clipPath>
         </defs>
 
-        <rect x="0" y="0" width="560" height="348" fill="#ffffff" />
-        <g id="gridLayer"></g>
+        <!-- 배경 지도 이미지 -->
+        <image id="mapBgImage" href="IMG_1312.jpeg" x="0" y="0" width="1000" height="634" preserveAspectRatio="none" />
 
-        <polyline id="drawnPathLine" points="" fill="none" stroke="#2563eb" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+        <!-- 사용자가 그린 파란 도로 경로 선 -->
+        <polyline id="drawnPathLine" points="" fill="none" stroke="#ef4444" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.92" />
+
+        <!-- 건물(A~F) 순번 & 무게 태그 -->
         <g id="nodesLayer"></g>
 
-        <g id="droneMarker" transform="translate(80, 74)">
-          <circle r="16" fill="rgba(245, 158, 11, 0.22)" />
-          <circle r="14" fill="#ffffff" stroke="#d97706" stroke-width="2" />
-          <image href="OIP.png" x="-13" y="-13" width="26" height="26" clip-path="url(#droneClip)" preserveAspectRatio="xMidYMid slice" />
+        <!-- 시작점(창고 드론 위치) -->
+        <g id="droneMarker" transform="translate(215, 222)">
+          <circle r="26" fill="rgba(245, 158, 11, 0.25)" />
+          <circle r="23" fill="#ffffff" stroke="#d97706" stroke-width="3" />
+          <image href="OIP.png" x="-21" y="-21" width="42" height="42" clip-path="url(#droneClip)" preserveAspectRatio="xMidYMid slice" />
         </g>
       </svg>
     </div>
@@ -420,7 +399,6 @@
     <div class="controls-bar">
       <input type="text" id="groupNameInput" placeholder="모둠 이름 (예: 1모둠)" />
       <button class="btn-danger" onclick="clearDrawnPath()">경로 지우기</button>
-      <button class="btn-opt" id="optBtn" onclick="drawOptimalGridPath()" disabled>✨ 최적 경로 보기</button>
       <button class="btn-fly" id="flyBtn" onclick="startDroneAlongDrawnPath()" disabled>✈ 드론 출발</button>
       <button class="btn-primary" id="saveFlyBtn" onclick="saveAndStartDrone()" disabled>저장 & 드론 출발</button>
     </div>
@@ -433,7 +411,7 @@
     </div>
 
     <div class="route-pill-box" id="routeDisplay">
-      <span style="color:#94a3b8;">시작점(드론)에서 출발해 건물을 지나고 시작점으로 돌아오면 순서가 표시됩니다.</span>
+      <span style="color:#94a3b8;">창고에서 출발해 건물을 지나고 창고로 돌아오면 순서가 표시됩니다.</span>
     </div>
 
     <div class="metrics-grid">
@@ -455,17 +433,13 @@
       <div class="battery-bar-fill" id="batteryBar"></div>
     </div>
 
-    <div class="optimal-banner" id="optimalBanner">
-      <span><strong>무게 6개를 모두 고르면</strong> 모눈종이 격자 기준 최적 경로를 계산합니다.</span>
-    </div>
-
     <div style="font-size:0.85rem; font-weight:700; margin-bottom:4px;">구간별 무게 & 배터리 소모</div>
     <div class="log-wrap">
       <table>
         <thead>
           <tr>
             <th>구간</th>
-            <th>격자 거리</th>
+            <th>이동 거리</th>
             <th>적재 무게</th>
             <th>소요 시간</th>
             <th>배터리 소모</th>
@@ -501,207 +475,142 @@
   </div>
 </div>
 
+<!-- 파란색 도로 픽셀 분석용 숨겨진 캔버스 -->
+<canvas id="roadMaskCanvas" width="1000" height="634" style="display:none;"></canvas>
+
 <script>
-  // 더 촘촘해진 모눈종이 격자: 25열 × 16행 (간격 20px)
-  const GRID_COLS = 25;
-  const GRID_ROWS = 16;
-  const GRID_START_X = 40;
-  const GRID_START_Y = 24;
-  const CELL_W = 20;
-  const CELL_H = 20;
+  const MAP_W = 1000;
+  const MAP_H = 634;
 
-  const GRID_NODES = {};
-  const GRID_EDGES = [];
-  const GRID_LIST = [];
-
-  for (let r = 0; r < GRID_ROWS; r++) {
-    for (let c = 0; c < GRID_COLS; c++) {
-      const id = `G_${c}_${r}`;
-      const node = {
-        id,
-        c,
-        r,
-        x: GRID_START_X + c * CELL_W,
-        y: GRID_START_Y + r * CELL_H
-      };
-      GRID_NODES[id] = node;
-      GRID_LIST.push(node);
-    }
-  }
-
-  for (let r = 0; r < GRID_ROWS; r++) {
-    for (let c = 0; c < GRID_COLS; c++) {
-      const curr = `G_${c}_${r}`;
-      if (c + 1 < GRID_COLS) GRID_EDGES.push([curr, `G_${c + 1}_${r}`]);
-      if (r + 1 < GRID_ROWS) GRID_EDGES.push([curr, `G_${c}_${r + 1}`]);
-    }
-  }
-
-  // 시작점(H)과 다양한 위치에 분산 배치된 건물들(A~F)
+  // IMG_1312.jpeg 속 창고(H)와 건물(A~F) 좌표 (1000x634 기준)
   const NODES = {
-    H: { id: "H", name: "시작점", x: GRID_START_X + 2 * CELL_W,  y: GRID_START_Y + 2 * CELL_H,  color: "#f59e0b", isHub: true,  gridNode: "G_2_2"   },
-    D: { id: "D", name: "D",      x: GRID_START_X + 11 * CELL_W, y: GRID_START_Y + 2 * CELL_H,  color: "#8b5cf6", isHub: false, gridNode: "G_11_2"  },
-    A: { id: "A", name: "A",      x: GRID_START_X + 21 * CELL_W, y: GRID_START_Y + 3 * CELL_H,  color: "#ef4444", isHub: false, gridNode: "G_21_3"  },
-    E: { id: "E", name: "E",      x: GRID_START_X + 15 * CELL_W, y: GRID_START_Y + 6 * CELL_H,  color: "#ec4899", isHub: false, gridNode: "G_15_6"  },
-    F: { id: "F", name: "F",      x: GRID_START_X + 22 * CELL_W, y: GRID_START_Y + 11 * CELL_H, color: "#0ea5e9", isHub: false, gridNode: "G_22_11" },
-    C: { id: "C", name: "C",      x: GRID_START_X + 5 * CELL_W,  y: GRID_START_Y + 12 * CELL_H, color: "#10b981", isHub: false, gridNode: "G_5_12"  },
-    B: { id: "B", name: "B",      x: GRID_START_X + 13 * CELL_W, y: GRID_START_Y + 13 * CELL_H, color: "#3b82f6", isHub: false, gridNode: "G_13_13" }
+    H: { id: "H", name: "창고", x: 215, y: 222, color: "#f59e0b", isHub: true,  hitRadius: 110 },
+    E: { id: "E", name: "E",    x: 815, y: 38,  color: "#ec4899", isHub: false, hitRadius: 72  },
+    A: { id: "A", name: "A",    x: 745, y: 118, color: "#ef4444", isHub: false, hitRadius: 70  },
+    D: { id: "D", name: "D",    x: 615, y: 196, color: "#8b5cf6", isHub: false, hitRadius: 70  },
+    F: { id: "F", name: "F",    x: 975, y: 215, color: "#0ea5e9", isHub: false, hitRadius: 75  },
+    C: { id: "C", name: "C",    x: 500, y: 392, color: "#10b981", isHub: false, hitRadius: 85  },
+    B: { id: "B", name: "B",    x: 848, y: 505, color: "#3b82f6", isHub: false, hitRadius: 65  }
   };
-
-  const GRID_ADJ = {};
-  Object.keys(GRID_NODES).forEach((k) => {
-    GRID_ADJ[k] = [];
-  });
-  GRID_EDGES.forEach(([u, v]) => {
-    const a = GRID_NODES[u];
-    const b = GRID_NODES[v];
-    const px = Math.hypot(a.x - b.x, a.y - b.y);
-    const km = Math.round((px / (CELL_W * 2)) * 0.5 * 10) / 10;
-    GRID_ADJ[u].push({ to: v, km, px });
-    GRID_ADJ[v].push({ to: u, km, px });
-  });
-
-  function renderGridBackground() {
-    const gridLayer = document.getElementById("gridLayer");
-    gridLayer.innerHTML = "";
-
-    for (let c = 0; c < GRID_COLS; c++) {
-      const x = GRID_START_X + c * CELL_W;
-      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      line.setAttribute("x1", x);
-      line.setAttribute("y1", GRID_START_Y);
-      line.setAttribute("x2", x);
-      line.setAttribute("y2", GRID_START_Y + (GRID_ROWS - 1) * CELL_H);
-      line.setAttribute("stroke", c % 4 === 0 ? "#94a3b8" : "#cbd5e1");
-      line.setAttribute("stroke-width", c % 4 === 0 ? "1.4" : "1.0");
-      gridLayer.appendChild(line);
-    }
-
-    for (let r = 0; r < GRID_ROWS; r++) {
-      const y = GRID_START_Y + r * CELL_H;
-      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      line.setAttribute("x1", GRID_START_X);
-      line.setAttribute("y1", y);
-      line.setAttribute("x2", GRID_START_X + (GRID_COLS - 1) * CELL_W);
-      line.setAttribute("y2", y);
-      line.setAttribute("stroke", r % 4 === 0 ? "#94a3b8" : "#cbd5e1");
-      line.setAttribute("stroke-width", r % 4 === 0 ? "1.4" : "1.0");
-      gridLayer.appendChild(line);
-    }
-
-    GRID_LIST.forEach((gn) => {
-      const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      dot.setAttribute("cx", gn.x);
-      dot.setAttribute("cy", gn.y);
-      dot.setAttribute("r", "1.5");
-      dot.setAttribute("fill", "#94a3b8");
-      gridLayer.appendChild(dot);
-    });
-  }
-
-  function getNearestGridCell(rawPt) {
-    const c = Math.max(0, Math.min(GRID_COLS - 1, Math.round((rawPt.x - GRID_START_X) / CELL_W)));
-    const r = Math.max(0, Math.min(GRID_ROWS - 1, Math.round((rawPt.y - GRID_START_Y) / CELL_H)));
-    return GRID_NODES[`G_${c}_${r}`];
-  }
-
-  function stepBetweenGridCells(fromCell, toCell) {
-    const steps = [];
-    let c = fromCell.c;
-    let r = fromCell.r;
-
-    while (c !== toCell.c || r !== toCell.r) {
-      const dc = toCell.c - c;
-      const dr = toCell.r - r;
-      if (Math.abs(dc) >= Math.abs(dr)) {
-        c += dc > 0 ? 1 : -1;
-      } else {
-        r += dr > 0 ? 1 : -1;
-      }
-      steps.push(GRID_NODES[`G_${c}_${r}`]);
-    }
-    return steps;
-  }
-
-  function detectStopAtCell(cell, currentStops) {
-    const deliveredCount = currentStops.filter((id) => !NODES[id].isHub).length;
-    for (const node of Object.values(NODES)) {
-      if (node.gridNode === cell.id) {
-        if (node.isHub) {
-          return deliveredCount >= 1 ? "H" : null;
-        }
-        return node.id;
-      }
-    }
-    return null;
-  }
-
-  function shortestGridPath(stopA, stopB) {
-    const startId = NODES[stopA].gridNode;
-    const endId = NODES[stopB].gridNode;
-    if (startId === endId) {
-      const p = GRID_NODES[startId];
-      return { points: [{ x: p.x, y: p.y }], distKm: 0 };
-    }
-
-    const ids = Object.keys(GRID_NODES);
-    const dist = {};
-    const prev = {};
-    const done = new Set();
-
-    ids.forEach((id) => {
-      dist[id] = Infinity;
-      prev[id] = null;
-    });
-    dist[startId] = 0;
-
-    while (done.size < ids.length) {
-      let u = null;
-      let best = Infinity;
-      for (const id of ids) {
-        if (!done.has(id) && dist[id] < best) {
-          best = dist[id];
-          u = id;
-        }
-      }
-      if (u === null || u === endId) break;
-      done.add(u);
-
-      for (const edge of GRID_ADJ[u]) {
-        const nd = dist[u] + edge.km;
-        if (nd < dist[edge.to]) {
-          dist[edge.to] = nd;
-          prev[edge.to] = u;
-        }
-      }
-    }
-
-    const chain = [];
-    let cur = endId;
-    while (cur !== null) {
-      chain.unshift(cur);
-      cur = prev[cur];
-    }
-
-    const points = chain.map((id) => ({ x: GRID_NODES[id].x, y: GRID_NODES[id].y }));
-    const distKm = Math.round((dist[endId] === Infinity ? 1.5 : dist[endId]) * 10) / 10;
-    return { points, distKm };
-  }
 
   const DELIVERY_IDS = ["A", "B", "C", "D", "E", "F"];
   let weights = { A: null, B: null, C: null, D: null, E: null, F: null };
   let drawnPoints = [];
-  let drawnCells = [];
   let visitedStops = [];
   let isDrawing = false;
   let leaderboard = [];
   let animFrameId = null;
   let uiRafId = null;
 
+  // 파란색 도로 마스크 데이터
+  let roadMask = null; // Uint8Array(MAP_W * MAP_H), 1이면 파란색 도로
+  let roadReady = false;
+
   const svg = document.getElementById("cityMap");
   const drawnPathLine = document.getElementById("drawnPathLine");
   const nodesLayer = document.getElementById("nodesLayer");
   const droneMarker = document.getElementById("droneMarker");
+  const statusTextEl = document.getElementById("statusText");
+
+  function buildBlueRoadMask() {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const canvas = document.getElementById("roadMaskCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, MAP_W, MAP_H);
+      const data = ctx.getImageData(0, 0, MAP_W, MAP_H).data;
+
+      roadMask = new Uint8Array(MAP_W * MAP_H);
+      for (let i = 0; i < MAP_W * MAP_H; i++) {
+        const r = data[i * 4];
+        const g = data[i * 4 + 1];
+        const b = data[i * 4 + 2];
+        // 사진 속 파란색 선 검출 조건
+        if (b > 130 && b - r > 35 && b >= g) {
+          roadMask[i] = 1;
+        }
+      }
+      roadReady = true;
+      statusTextEl.textContent = "창고에서 출발해 파란색 길을 따라 그리세요!";
+      statusTextEl.style.color = "#2563eb";
+    };
+    img.onerror = () => {
+      statusTextEl.textContent = "⚠️ IMG_1312.jpeg 파일을 같은 폴더에 넣어주세요.";
+      statusTextEl.style.color = "#ef4444";
+    };
+    img.src = "IMG_1312.jpeg";
+  }
+
+  function isBluePixel(x, y) {
+    if (!roadMask) return false;
+    const ix = Math.round(x);
+    const iy = Math.round(y);
+    if (ix < 0 || ix >= MAP_W || iy < 0 || iy >= MAP_H) return false;
+    return roadMask[iy * MAP_W + ix] === 1;
+  }
+
+  // 마우스/터치 위치 주변(searchRadius 이내)에서 가장 가까운 파란색 도로 픽셀 찾기
+  function snapToNearestBlueRoad(rawPt, searchRadius = 16) {
+    if (!roadReady || !roadMask) return null;
+
+    if (isBluePixel(rawPt.x, rawPt.y)) {
+      return { x: Math.round(rawPt.x), y: Math.round(rawPt.y) };
+    }
+
+    let bestPt = null;
+    let bestDistSq = Infinity;
+    const cx = Math.round(rawPt.x);
+    const cy = Math.round(rawPt.y);
+
+    for (let dy = -searchRadius; dy <= searchRadius; dy++) {
+      for (let dx = -searchRadius; dx <= searchRadius; dx++) {
+        const dSq = dx * dx + dy * dy;
+        if (dSq >= bestDistSq || dSq > searchRadius * searchRadius) continue;
+        const nx = cx + dx;
+        const ny = cy + dy;
+        if (isBluePixel(nx, ny)) {
+          bestDistSq = dSq;
+          bestPt = { x: nx, y: ny };
+        }
+      }
+    }
+    return bestPt;
+  }
+
+  // 두 파란색 점 사이가 너무 멀리 점프(건물/여백 가로지르기)하지 않도록 중간 지점 검사
+  function isPathMostlyBlue(p1, p2) {
+    const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    if (dist <= 6) return true;
+    const steps = Math.ceil(dist / 3);
+    let blueCount = 0;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const sx = p1.x + (p2.x - p1.x) * t;
+      const sy = p1.y + (p2.y - p1.y) * t;
+      // 3px 허용 반경 내에 파란 픽셀이 있으면 도로 위를 지난 것으로 인정
+      if (snapToNearestBlueRoad({ x: sx, y: sy }, 4)) {
+        blueCount++;
+      }
+    }
+    return blueCount / steps >= 0.65;
+  }
+
+  function detectStopsNear(pt) {
+    const hits = [];
+    const deliveredCount = visitedStops.filter((id) => !NODES[id].isHub).length;
+    for (const node of Object.values(NODES)) {
+      const d = Math.hypot(pt.x - node.x, pt.y - node.y);
+      if (d <= node.hitRadius) {
+        if (node.isHub) {
+          if (deliveredCount >= 1) hits.push("H");
+        } else {
+          hits.push(node.id);
+        }
+      }
+    }
+    return hits;
+  }
 
   function scheduleUIUpdate() {
     if (uiRafId) return;
@@ -767,42 +676,44 @@
 
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
 
-      const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      circle.setAttribute("cx", node.x);
-      circle.setAttribute("cy", node.y);
-      circle.setAttribute("r", 10);
-      circle.setAttribute("fill", node.color);
-      circle.setAttribute("stroke", "#ffffff");
-      circle.setAttribute("stroke-width", orderNum ? "2.8" : "2");
-      g.appendChild(circle);
+      if (orderNum) {
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", node.x);
+        circle.setAttribute("cy", node.y - 28);
+        circle.setAttribute("r", 15);
+        circle.setAttribute("fill", node.color);
+        circle.setAttribute("stroke", "#ffffff");
+        circle.setAttribute("stroke-width", "3");
+        g.appendChild(circle);
 
-      const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
-      txt.setAttribute("x", node.x);
-      txt.setAttribute("y", node.y + 3.5);
-      txt.setAttribute("text-anchor", "middle");
-      txt.setAttribute("fill", "#ffffff");
-      txt.setAttribute("font-size", "9");
-      txt.setAttribute("font-weight", "800");
-      txt.textContent = orderNum ? `${orderNum}` : node.id;
-      g.appendChild(txt);
+        const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        txt.setAttribute("x", node.x);
+        txt.setAttribute("y", node.y - 22.5);
+        txt.setAttribute("text-anchor", "middle");
+        txt.setAttribute("fill", "#ffffff");
+        txt.setAttribute("font-size", "15");
+        txt.setAttribute("font-weight", "800");
+        txt.textContent = `${orderNum}`;
+        g.appendChild(txt);
+      }
 
       const wLabel = weights[node.id] !== null ? `${weights[node.id]}kg` : "?kg";
       const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      rect.setAttribute("x", node.x - 15);
-      rect.setAttribute("y", node.y + 12);
-      rect.setAttribute("width", 30);
-      rect.setAttribute("height", 12);
-      rect.setAttribute("rx", 3.5);
+      rect.setAttribute("x", node.x - 24);
+      rect.setAttribute("y", node.y + 18);
+      rect.setAttribute("width", 48);
+      rect.setAttribute("height", 20);
+      rect.setAttribute("rx", 6);
       rect.setAttribute("fill", "#0f172a");
       rect.setAttribute("opacity", "0.9");
       g.appendChild(rect);
 
       const wTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
       wTxt.setAttribute("x", node.x);
-      wTxt.setAttribute("y", node.y + 21);
+      wTxt.setAttribute("y", node.y + 32.5);
       wTxt.setAttribute("text-anchor", "middle");
       wTxt.setAttribute("fill", "#ffffff");
-      wTxt.setAttribute("font-size", "7.8");
+      wTxt.setAttribute("font-size", "12.5");
       wTxt.setAttribute("font-weight", "700");
       wTxt.textContent = wLabel;
       g.appendChild(wTxt);
@@ -814,8 +725,8 @@
   function rawSvgCoords(e) {
     const rect = svg.getBoundingClientRect();
     return {
-      x: Math.max(0, Math.min(560, ((e.clientX - rect.left) / rect.width) * 560)),
-      y: Math.max(0, Math.min(348, ((e.clientY - rect.top) / rect.height) * 348))
+      x: Math.max(0, Math.min(MAP_W, ((e.clientX - rect.left) / rect.width) * MAP_W)),
+      y: Math.max(0, Math.min(MAP_H, ((e.clientY - rect.top) / rect.height) * MAP_H))
     };
   }
 
@@ -841,53 +752,54 @@
     }
   }
 
-  const statusTextEl = document.getElementById("statusText");
-
-  function appendCellSteps(targetCell) {
-    const lastCell = drawnCells[drawnCells.length - 1];
-    if (!lastCell || lastCell.id === targetCell.id) return false;
-
-    const steps = stepBetweenGridCells(lastCell, targetCell);
-    for (const cell of steps) {
-      drawnCells.push(cell);
-      drawnPoints.push({ x: cell.x, y: cell.y });
-      const stopId = detectStopAtCell(cell, visitedStops);
-      if (stopId) recordVisitedNode(stopId);
-    }
-    return steps.length > 0;
-  }
-
   svg.addEventListener("pointerdown", (e) => {
     e.preventDefault();
+    if (!roadReady) return;
     stopDroneAnimation();
-    const targetCell = getNearestGridCell(rawSvgCoords(e));
-    const startCell = GRID_NODES[NODES.H.gridNode];
 
+    const raw = rawSvgCoords(e);
+    const snapped = snapToNearestBlueRoad(raw, 22);
+    const distFromHub = Math.hypot(raw.x - NODES.H.x, raw.y - NODES.H.y);
+
+    if (!snapped && distFromHub > NODES.H.hitRadius) {
+      statusTextEl.textContent = "⚠️ 파란색 길이나 창고에서 시작해주세요!";
+      statusTextEl.style.color = "#ef4444";
+      return;
+    }
+
+    const startPt = snapped || { x: NODES.H.x, y: NODES.H.y };
     isDrawing = true;
     visitedStops = ["H"];
-    drawnCells = [startCell];
-    drawnPoints = [{ x: startCell.x, y: startCell.y }];
+    drawnPoints = [startPt];
 
-    appendCellSteps(targetCell);
-
-    statusTextEl.textContent = "✏️ 모눈종이 선을 따라 그리는 중...";
+    statusTextEl.textContent = "✏️ 파란색 길을 따라 그리는 중...";
     statusTextEl.style.color = "#2563eb";
     renderDrawnLine();
-    setDroneAt(startCell.x, startCell.y);
+    setDroneAt(startPt.x, startPt.y);
     scheduleUIUpdate();
   });
 
   svg.addEventListener("pointermove", (e) => {
-    if (!isDrawing) return;
-    const targetCell = getNearestGridCell(rawSvgCoords(e));
-    if (!appendCellSteps(targetCell)) return;
+    if (!isDrawing || !roadReady) return;
+    const raw = rawSvgCoords(e);
+    const snapped = snapToNearestBlueRoad(raw, 18);
+    if (!snapped) return;
+
+    const prev = drawnPoints[drawnPoints.length - 1];
+    const dist = Math.hypot(snapped.x - prev.x, snapped.y - prev.y);
+    if (dist < 4) return;
+    if (dist > 60 && !isPathMostlyBlue(prev, snapped)) return;
+    if (!isPathMostlyBlue(prev, snapped)) return;
+
+    drawnPoints.push(snapped);
+    detectStopsNear(snapped).forEach((id) => recordVisitedNode(id));
 
     const returnedToStart = visitedStops.length > 1 && visitedStops[visitedStops.length - 1] === "H";
     if (returnedToStart) {
-      statusTextEl.textContent = "✅ 시작점으로 복귀 완료!";
+      statusTextEl.textContent = "✅ 창고로 복귀 완료!";
       statusTextEl.style.color = "#10b981";
     } else {
-      statusTextEl.textContent = "✏️ 모눈종이 선을 따라 그리는 중...";
+      statusTextEl.textContent = "✏️ 파란색 길을 따라 그리는 중...";
       statusTextEl.style.color = "#2563eb";
     }
 
@@ -908,11 +820,10 @@
   function clearDrawnPath() {
     stopDroneAnimation();
     drawnPoints = [];
-    drawnCells = [];
     visitedStops = [];
     renderDrawnLine();
     setDroneAt(NODES.H.x, NODES.H.y);
-    statusTextEl.textContent = "시작점(드론)에서 출발해 상하좌우 모눈종이 선을 따라 그리세요";
+    statusTextEl.textContent = "창고에서 출발해 파란색 길을 따라 그리세요!";
     statusTextEl.style.color = "#2563eb";
     updateUI();
   }
@@ -926,7 +837,7 @@
     for (let i = 1; i < points.length; i++) {
       pxLen += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
     }
-    return Math.round((pxLen / (CELL_W * 2)) * 0.5 * 10) / 10;
+    return Math.round((pxLen / 100) * 0.6 * 10) / 10;
   }
 
   function computeSimulation() {
@@ -996,7 +907,7 @@
       totalTimeSec = segTime;
       remainingBattery = Math.max(0, Math.round((100 - segDrain) * 10) / 10);
       segments.push({
-        from: "시작점",
+        from: "창고",
         to: "이동 중",
         dist,
         carriedWeight: remainingWeight,
@@ -1006,77 +917,6 @@
     }
 
     return { totalDist, totalTimeSec, remainingBattery, segments };
-  }
-
-  function findBestGridOrder() {
-    if (!allWeightsSelected()) return null;
-
-    const pairCache = {};
-    const allStopIds = ["H", ...DELIVERY_IDS];
-    for (const a of allStopIds) {
-      pairCache[a] = {};
-      for (const b of allStopIds) {
-        pairCache[a][b] = shortestGridPath(a, b);
-      }
-    }
-
-    const perm = [...DELIVERY_IDS];
-    let bestOrder = ["H", ...perm, "H"];
-    let bestBattery = -1;
-    let bestPoints = [];
-
-    function evalOrder(order) {
-      let w = getTotalWeight();
-      let batt = 100.0;
-      const mergedPts = [];
-
-      for (let i = 0; i < order.length - 1; i++) {
-        const u = order[i];
-        const v = order[i + 1];
-        const road = pairCache[u][v];
-        batt -= road.distKm * (0.7 + w * 0.2);
-        if (!NODES[v].isHub) w -= weights[v];
-
-        road.points.forEach((pt, idx) => {
-          if (i > 0 && idx === 0) return;
-          mergedPts.push({ ...pt });
-        });
-      }
-
-      return { batt: Math.max(0, Math.round(batt * 10) / 10), points: mergedPts };
-    }
-
-    function permute(n, arr) {
-      if (n === 1) {
-        const order = ["H", ...arr, "H"];
-        const res = evalOrder(order);
-        if (res.batt > bestBattery) {
-          bestBattery = res.batt;
-          bestOrder = [...order];
-          bestPoints = res.points;
-        }
-        return;
-      }
-      for (let i = 0; i < n; i++) {
-        permute(n - 1, arr);
-        if (n % 2 === 0) [arr[i], arr[n - 1]] = [arr[n - 1], arr[i]];
-        else [arr[0], arr[n - 1]] = [arr[n - 1], arr[0]];
-      }
-    }
-
-    permute(perm.length, perm);
-    return { order: bestOrder, estBattery: bestBattery, points: bestPoints };
-  }
-
-  function drawOptimalGridPath() {
-    const best = findBestGridOrder();
-    if (!best) return;
-    stopDroneAnimation();
-    drawnPoints = best.points.map((p) => ({ ...p }));
-    visitedStops = [...best.order];
-    renderDrawnLine();
-    setDroneAt(drawnPoints[0].x, drawnPoints[0].y);
-    updateUI();
   }
 
   function formatTime(sec) {
@@ -1108,7 +948,7 @@
     if (totalPx === 0) return;
 
     const sim = computeSimulation();
-    const durationMs = Math.min(8500, Math.max(2400, totalPx * 10));
+    const durationMs = Math.min(8500, Math.max(2400, totalPx * 8));
     const startTs = performance.now();
 
     function step(now) {
@@ -1157,19 +997,18 @@
       : `선택된 무게 합: ${totalW}kg (A~F 6개 모두 선택 필요)`;
 
     const hasPath = drawnPoints.length >= 2;
-    document.getElementById("optBtn").disabled = !validW;
     document.getElementById("flyBtn").disabled = !(hasPath && validW);
     document.getElementById("saveFlyBtn").disabled = !(hasPath && validW);
 
     const routeBox = document.getElementById("routeDisplay");
     if (visitedStops.length === 0) {
-      routeBox.innerHTML = `<span style="color:#94a3b8;">시작점(드론)에서 출발해 건물을 지나고 시작점으로 돌아오면 순서가 표시됩니다.</span>`;
+      routeBox.innerHTML = `<span style="color:#94a3b8;">창고에서 출발해 건물을 지나고 창고로 돌아오면 순서가 표시됩니다.</span>`;
     } else {
       routeBox.innerHTML = visitedStops
         .map((id, idx) => {
           const cls = NODES[id].isHub ? "pill hub" : "pill";
           const label = NODES[id].isHub
-            ? "시작점"
+            ? "창고"
             : `${id}(${weights[id] !== null ? weights[id] + "kg" : "?kg"})`;
           return `<span class="${cls}">${label}</span>${idx < visitedStops.length - 1 ? " → " : ""}`;
         })
@@ -1214,18 +1053,6 @@
         )
         .join("");
     }
-
-    const optBanner = document.getElementById("optimalBanner");
-    const best = findBestGridOrder();
-    if (!best) {
-      optBanner.innerHTML = `<span><strong>무게 6개를 모두 고르면</strong> 모눈종이 격자 기준 최적 경로를 계산합니다.</span>`;
-    } else {
-      const displayOrder = best.order.map((id) => (id === "H" ? "시작점" : id)).join(" → ");
-      optBanner.innerHTML = `
-        <span><strong>격자 최적 순서:</strong> ${displayOrder} (예상 잔여 약 ${best.estBattery.toFixed(1)}%)</span>
-        <button class="btn-opt" style="padding:4px 8px; font-size:0.75rem;" onclick="drawOptimalGridPath()">경로 표시</button>
-      `;
-    }
   }
 
   function saveAndStartDrone() {
@@ -1238,7 +1065,7 @@
       name,
       points: drawnPoints.map((p) => ({ ...p })),
       stops: [...visitedStops],
-      routeText: visitedStops.length ? visitedStops.map((id) => (id === "H" ? "시작점" : id)).join("→") : "격자경로",
+      routeText: visitedStops.length ? visitedStops.map((id) => (id === "H" ? "창고" : id)).join("→") : "도로경로",
       totalDist: sim.totalDist,
       totalTimeSec: sim.totalTimeSec,
       remainingBattery: sim.remainingBattery
@@ -1292,7 +1119,7 @@
     renderLeaderboard();
   }
 
-  renderGridBackground();
+  buildBlueRoadMask();
   renderWeightGrid();
   updateUI();
 </script>
