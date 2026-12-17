@@ -12,6 +12,8 @@
       --primary-dark: #1d4ed8;
       --fly: #7c3aed;
       --fly-dark: #6d28d9;
+      --opt: #0f766e;
+      --opt-dark: #115e59;
       --success: #10b981;
       --danger: #ef4444;
       --text: #0f172a;
@@ -216,6 +218,14 @@
       background: var(--fly-dark);
     }
 
+    .btn-opt {
+      background: var(--opt);
+      color: #fff;
+    }
+    .btn-opt:hover:not(:disabled) {
+      background: var(--opt-dark);
+    }
+
     .btn-secondary {
       background: #e2e8f0;
       color: #1e293b;
@@ -303,6 +313,21 @@
       transition: width 0.15s linear, background 0.2s ease;
     }
 
+    .optimal-banner {
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      color: #134e4a;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
@@ -350,7 +375,7 @@
     <h1>드론 물류 경로 & 무게 시뮬레이션</h1>
     <p>지도 속 파란색 길만 따라 창고에서 출발해 건물(A~F)을 방문하고 다시 창고로 돌아오세요.</p>
   </div>
-  <span class="badge">파란색 도로 전용 · 창고 왕복 기준</span>
+  <span class="badge">파란색 도로 전용 · 최적 경로 포함</span>
 </header>
 
 <div class="container">
@@ -372,16 +397,11 @@
           </clipPath>
         </defs>
 
-        <!-- 배경 지도 이미지 -->
         <image id="mapBgImage" href="IMG_1312.jpeg" x="0" y="0" width="1000" height="634" preserveAspectRatio="none" />
 
-        <!-- 사용자가 그린 파란 도로 경로 선 -->
         <polyline id="drawnPathLine" points="" fill="none" stroke="#ef4444" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.92" />
-
-        <!-- 건물(A~F) 순번 & 무게 태그 -->
         <g id="nodesLayer"></g>
 
-        <!-- 시작점(창고 드론 위치) -->
         <g id="droneMarker" transform="translate(215, 222)">
           <circle r="26" fill="rgba(245, 158, 11, 0.25)" />
           <circle r="23" fill="#ffffff" stroke="#d97706" stroke-width="3" />
@@ -399,6 +419,7 @@
     <div class="controls-bar">
       <input type="text" id="groupNameInput" placeholder="모둠 이름 (예: 1모둠)" />
       <button class="btn-danger" onclick="clearDrawnPath()">경로 지우기</button>
+      <button class="btn-opt" id="optBtn" onclick="drawOptimalBlueRoadPath()" disabled>✨ 최적 경로 보기</button>
       <button class="btn-fly" id="flyBtn" onclick="startDroneAlongDrawnPath()" disabled>✈ 드론 출발</button>
       <button class="btn-primary" id="saveFlyBtn" onclick="saveAndStartDrone()" disabled>저장 & 드론 출발</button>
     </div>
@@ -431,6 +452,10 @@
 
     <div class="battery-bar-wrap">
       <div class="battery-bar-fill" id="batteryBar"></div>
+    </div>
+
+    <div class="optimal-banner" id="optimalBanner">
+      <span><strong>무게 6개를 모두 고르면</strong> 파란색 길 기준 최적 경로를 계산합니다.</span>
     </div>
 
     <div style="font-size:0.85rem; font-weight:700; margin-bottom:4px;">구간별 무게 & 배터리 소모</div>
@@ -475,14 +500,12 @@
   </div>
 </div>
 
-<!-- 파란색 도로 픽셀 분석용 숨겨진 캔버스 -->
 <canvas id="roadMaskCanvas" width="1000" height="634" style="display:none;"></canvas>
 
 <script>
   const MAP_W = 1000;
   const MAP_H = 634;
 
-  // IMG_1312.jpeg 속 창고(H)와 건물(A~F) 좌표 (1000x634 기준)
   const NODES = {
     H: { id: "H", name: "창고", x: 215, y: 222, color: "#f59e0b", isHub: true,  hitRadius: 110 },
     E: { id: "E", name: "E",    x: 815, y: 38,  color: "#ec4899", isHub: false, hitRadius: 72  },
@@ -502,15 +525,130 @@
   let animFrameId = null;
   let uiRafId = null;
 
-  // 파란색 도로 마스크 데이터
-  let roadMask = null; // Uint8Array(MAP_W * MAP_H), 1이면 파란색 도로
+  let roadMask = null;
   let roadReady = false;
+
+  // 파란색 도로 그래프 (최적 경로 탐색용)
+  let roadGraphNodes = [];
+  let roadGraphAdj = [];
 
   const svg = document.getElementById("cityMap");
   const drawnPathLine = document.getElementById("drawnPathLine");
   const nodesLayer = document.getElementById("nodesLayer");
   const droneMarker = document.getElementById("droneMarker");
   const statusTextEl = document.getElementById("statusText");
+
+  function buildRoadGraphFromMask() {
+    roadGraphNodes = [];
+    roadGraphAdj = [];
+    if (!roadMask) return;
+
+    const step = 8;
+    const gridIndex = new Map();
+
+    for (let y = 4; y < MAP_H; y += step) {
+      for (let x = 4; x < MAP_W; x += step) {
+        if (snapToNearestBlueRoad({ x, y }, 6)) {
+          const snapped = snapToNearestBlueRoad({ x, y }, 6);
+          const idx = roadGraphNodes.length;
+          roadGraphNodes.push(snapped);
+          roadGraphAdj.push([]);
+          gridIndex.set(`${Math.floor(x / step)}_${Math.floor(y / step)}`, idx);
+        }
+      }
+    }
+
+    for (let i = 0; i < roadGraphNodes.length; i++) {
+      const p = roadGraphNodes[i];
+      for (let j = i + 1; j < roadGraphNodes.length; j++) {
+        const q = roadGraphNodes[j];
+        const d = Math.hypot(p.x - q.x, p.y - q.y);
+        if (d <= step * 1.9 && isPathMostlyBlue(p, q)) {
+          const km = Math.round((d / 100) * 0.6 * 100) / 100;
+          roadGraphAdj[i].push({ to: j, w: km });
+          roadGraphAdj[j].push({ to: i, w: km });
+        }
+      }
+    }
+  }
+
+  function nearestGraphNodeIdx(pt) {
+    if (!roadGraphNodes.length) return -1;
+    const snapped = snapToNearestBlueRoad(pt, 45) || pt;
+    let bestIdx = 0;
+    let bestD = Infinity;
+    for (let i = 0; i < roadGraphNodes.length; i++) {
+      const d = Math.hypot(roadGraphNodes[i].x - snapped.x, roadGraphNodes[i].y - snapped.y);
+      if (d < bestD) {
+        bestD = d;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
+  function shortestBlueRoadPath(stopA, stopB) {
+    const startPt = { x: NODES[stopA].x, y: NODES[stopA].y };
+    const endPt = { x: NODES[stopB].x, y: NODES[stopB].y };
+    const sIdx = nearestGraphNodeIdx(startPt);
+    const eIdx = nearestGraphNodeIdx(endPt);
+
+    if (sIdx === -1 || eIdx === -1 || sIdx === eIdx) {
+      const d = Math.hypot(endPt.x - startPt.x, endPt.y - startPt.y);
+      return {
+        points: [startPt, endPt],
+        distKm: Math.max(0.1, Math.round((d / 100) * 0.6 * 10) / 10)
+      };
+    }
+
+    const n = roadGraphNodes.length;
+    const dist = new Float64Array(n);
+    const prev = new Int32Array(n);
+    const visited = new Uint8Array(n);
+    dist.fill(Infinity);
+    prev.fill(-1);
+    dist[sIdx] = 0;
+
+    for (let iter = 0; iter < n; iter++) {
+      let u = -1;
+      let best = Infinity;
+      for (let i = 0; i < n; i++) {
+        if (!visited[i] && dist[i] < best) {
+          best = dist[i];
+          u = i;
+        }
+      }
+      if (u === -1 || u === eIdx) break;
+      visited[u] = 1;
+
+      for (const edge of roadGraphAdj[u]) {
+        if (!visited[edge.to] && dist[u] + edge.w < dist[edge.to]) {
+          dist[edge.to] = dist[u] + edge.w;
+          prev[edge.to] = u;
+        }
+      }
+    }
+
+    if (!Number.isFinite(dist[eIdx])) {
+      const d = Math.hypot(endPt.x - startPt.x, endPt.y - startPt.y);
+      return {
+        points: [startPt, endPt],
+        distKm: Math.max(0.2, Math.round((d / 100) * 0.6 * 10) / 10)
+      };
+    }
+
+    const chainIdx = [];
+    let cur = eIdx;
+    while (cur !== -1) {
+      chainIdx.push(cur);
+      cur = prev[cur];
+    }
+    chainIdx.reverse();
+
+    const pts = [startPt, ...chainIdx.map((idx) => ({ ...roadGraphNodes[idx] })), endPt];
+    const distKm = Math.max(0.1, Math.round(dist[eIdx] * 10) / 10);
+    return { points: pts, distKm };
+  }
 
   function buildBlueRoadMask() {
     const img = new Image();
@@ -526,14 +664,15 @@
         const r = data[i * 4];
         const g = data[i * 4 + 1];
         const b = data[i * 4 + 2];
-        // 사진 속 파란색 선 검출 조건
         if (b > 130 && b - r > 35 && b >= g) {
           roadMask[i] = 1;
         }
       }
+      buildRoadGraphFromMask();
       roadReady = true;
       statusTextEl.textContent = "창고에서 출발해 파란색 길을 따라 그리세요!";
       statusTextEl.style.color = "#2563eb";
+      updateUI();
     };
     img.onerror = () => {
       statusTextEl.textContent = "⚠️ IMG_1312.jpeg 파일을 같은 폴더에 넣어주세요.";
@@ -550,9 +689,8 @@
     return roadMask[iy * MAP_W + ix] === 1;
   }
 
-  // 마우스/터치 위치 주변(searchRadius 이내)에서 가장 가까운 파란색 도로 픽셀 찾기
   function snapToNearestBlueRoad(rawPt, searchRadius = 16) {
-    if (!roadReady || !roadMask) return null;
+    if (!roadMask) return null;
 
     if (isBluePixel(rawPt.x, rawPt.y)) {
       return { x: Math.round(rawPt.x), y: Math.round(rawPt.y) };
@@ -578,7 +716,6 @@
     return bestPt;
   }
 
-  // 두 파란색 점 사이가 너무 멀리 점프(건물/여백 가로지르기)하지 않도록 중간 지점 검사
   function isPathMostlyBlue(p1, p2) {
     const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
     if (dist <= 6) return true;
@@ -588,12 +725,11 @@
       const t = i / steps;
       const sx = p1.x + (p2.x - p1.x) * t;
       const sy = p1.y + (p2.y - p1.y) * t;
-      // 3px 허용 반경 내에 파란 픽셀이 있으면 도로 위를 지난 것으로 인정
-      if (snapToNearestBlueRoad({ x: sx, y: sy }, 4)) {
+      if (snapToNearestBlueRoad({ x: sx, y: sy }, 5)) {
         blueCount++;
       }
     }
-    return blueCount / steps >= 0.65;
+    return blueCount / steps >= 0.6;
   }
 
   function detectStopsNear(pt) {
@@ -919,6 +1055,79 @@
     return { totalDist, totalTimeSec, remainingBattery, segments };
   }
 
+  function findBestBlueRoadOrder() {
+    if (!allWeightsSelected() || !roadReady) return null;
+
+    const pairCache = {};
+    const allStopIds = ["H", ...DELIVERY_IDS];
+    for (const a of allStopIds) {
+      pairCache[a] = {};
+      for (const b of allStopIds) {
+        pairCache[a][b] = shortestBlueRoadPath(a, b);
+      }
+    }
+
+    const perm = [...DELIVERY_IDS];
+    let bestOrder = ["H", ...perm, "H"];
+    let bestBattery = -1;
+    let bestPoints = [];
+
+    function evalOrder(order) {
+      let w = getTotalWeight();
+      let batt = 100.0;
+      const mergedPts = [];
+
+      for (let i = 0; i < order.length - 1; i++) {
+        const u = order[i];
+        const v = order[i + 1];
+        const road = pairCache[u][v];
+        batt -= road.distKm * (0.7 + w * 0.2);
+        if (!NODES[v].isHub) w -= weights[v];
+
+        road.points.forEach((pt, idx) => {
+          if (i > 0 && idx === 0) return;
+          mergedPts.push({ ...pt });
+        });
+      }
+
+      return { batt: Math.max(0, Math.round(batt * 10) / 10), points: mergedPts };
+    }
+
+    function permute(n, arr) {
+      if (n === 1) {
+        const order = ["H", ...arr, "H"];
+        const res = evalOrder(order);
+        if (res.batt > bestBattery) {
+          bestBattery = res.batt;
+          bestOrder = [...order];
+          bestPoints = res.points;
+        }
+        return;
+      }
+      for (let i = 0; i < n; i++) {
+        permute(n - 1, arr);
+        if (n % 2 === 0) [arr[i], arr[n - 1]] = [arr[n - 1], arr[i]];
+        else [arr[0], arr[n - 1]] = [arr[n - 1], arr[0]];
+      }
+    }
+
+    permute(perm.length, perm);
+    return { order: bestOrder, estBattery: bestBattery, points: bestPoints };
+  }
+
+  function drawOptimalBlueRoadPath() {
+    const best = findBestBlueRoadOrder();
+    if (!best) return;
+    stopDroneAnimation();
+    drawnPoints = best.points.map((p) => ({ ...p }));
+    visitedStops = [...best.order];
+    renderDrawnLine();
+    setDroneAt(drawnPoints[0].x, drawnPoints[0].y);
+    statusTextEl.textContent = "✨ 파란색 길 기준 최적 경로가 표시되었습니다!";
+    statusTextEl.style.color = "#0f766e";
+    updateUI();
+  }
+
   function formatTime(sec) {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
@@ -997,6 +1206,7 @@
       : `선택된 무게 합: ${totalW}kg (A~F 6개 모두 선택 필요)`;
 
     const hasPath = drawnPoints.length >= 2;
+    document.getElementById("optBtn").disabled = !(validW && roadReady);
     document.getElementById("flyBtn").disabled = !(hasPath && validW);
     document.getElementById("saveFlyBtn").disabled = !(hasPath && validW);
 
@@ -1052,6 +1262,18 @@
         `
         )
         .join("");
+    }
+
+    const optBanner = document.getElementById("optimalBanner");
+    const best = findBestBlueRoadOrder();
+    if (!best) {
+      optBanner.innerHTML = `<span><strong>무게 6개를 모두 고르면</strong> 파란색 길 기준 최적 경로를 계산합니다.</span>`;
+    } else {
+      const displayOrder = best.order.map((id) => (id === "H" ? "창고" : id)).join(" → ");
+      optBanner.innerHTML = `
+        <span><strong>파란길 최적 순서:</strong> ${displayOrder} (예상 잔여 약 ${best.estBattery.toFixed(1)}%)</span>
+        <button class="btn-opt" style="padding:4px 8px; font-size:0.75rem;" onclick="drawOptimalBlueRoadPath()">경로 표시</button>
+      `;
     }
   }
 
